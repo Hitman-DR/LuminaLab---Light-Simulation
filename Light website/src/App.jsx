@@ -1,0 +1,213 @@
+import React, { useCallback, useMemo, useRef, useState } from "react";
+import { Button, Glass, TabBar } from "glisse";
+import {
+  Camera,
+  Flame,
+  Focus,
+  Rainbow,
+  RotateCcw,
+  ShieldAlert,
+  SlidersHorizontal,
+  Sparkles,
+  Triangle,
+} from "lucide-react";
+import OpticalCanvas from "./components/OpticalCanvas.jsx";
+import InstrumentDock from "./components/InstrumentDock.jsx";
+import ControlPanel from "./components/ControlPanel.jsx";
+import TelemetryHUD from "./components/TelemetryHUD.jsx";
+import { PRESETS } from "./physics/presets.js";
+
+const INITIAL_STATE = {
+  instrument: "convex_lens",
+  source: "laser_green",
+  parallelBeam: true,
+  material: "water",
+  size: 1.1,
+  instAngle: 0,
+  beamAngle: 0,
+  curvature: 1.25,
+  sourceOffset: { x: -330, y: 0 },
+  showNormals: true,
+  showVirtualRays: true,
+  showPartialReflections: false,
+  scatteringEnabled: false,
+};
+
+const PRESET_ICONS = {
+  rainbow42: <Rainbow className="w-3.5 h-3.5" />,
+  newton_prism: <Triangle className="w-3.5 h-3.5" />,
+  tir_block: <ShieldAlert className="w-3.5 h-3.5" />,
+  convex_focus: <Focus className="w-3.5 h-3.5" />,
+  concave_focus: <Flame className="w-3.5 h-3.5" />,
+};
+
+export default function App() {
+  const canvasRef = useRef(null);
+  const telemetrySubscribersRef = useRef(new Set());
+
+  const [simState, setSimState] = useState(INITIAL_STATE);
+  const [activePresetId, setActivePresetId] = useState("convex_focus");
+  const [panelOpen, setPanelOpen] = useState(true);
+
+  const subscribeTelemetry = useCallback((fn) => {
+    telemetrySubscribersRef.current.add(fn);
+    return () => telemetrySubscribersRef.current.delete(fn);
+  }, []);
+
+  const emitTelemetry = useCallback((trace) => {
+    telemetrySubscribersRef.current.forEach((fn) => fn(trace));
+  }, []);
+
+  const handleUpdate = useCallback((patch) => {
+    setActivePresetId("custom");
+    setSimState((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const handleExperimentTab = useCallback((id) => {
+    if (id === "custom") return;
+    const found = PRESETS.find((p) => p.id === id);
+    if (!found) return;
+    setActivePresetId(found.id);
+    setSimState((prev) => ({ ...prev, ...found.state }));
+  }, []);
+
+  const handleInstrumentChange = useCallback((instrument) => {
+    setActivePresetId("custom");
+    setSimState((prev) => ({
+      ...prev,
+      instrument,
+      material: instrument === "water_droplet" ? "water" : prev.material,
+    }));
+  }, []);
+
+  const handleReset = useCallback(() => {
+    setActivePresetId("convex_focus");
+    setSimState(INITIAL_STATE);
+  }, []);
+
+  const handleExportPNG = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const url = canvas.toDataURL("image/png");
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `luminalab-${simState.instrument}.png`;
+    a.click();
+  }, [simState.instrument]);
+
+  const experimentTabItems = useMemo(() => {
+    const items = PRESETS.map((p) => ({
+      value: p.id,
+      label: p.name,
+      icon: PRESET_ICONS[p.id],
+    }));
+    if (activePresetId === "custom") {
+      items.push({
+        value: "custom",
+        label: "Custom",
+        icon: <Sparkles className="w-3.5 h-3.5" />,
+      });
+    }
+    return items;
+  }, [activePresetId]);
+
+  return (
+    <div className="relative w-full h-[100dvh] bg-black overflow-hidden">
+      <div className="absolute inset-0">
+        <OpticalCanvas
+          canvasRef={canvasRef}
+          simState={simState}
+          onUpdateState={handleUpdate}
+          onEmitTelemetry={emitTelemetry}
+        />
+      </div>
+
+      {/* Floating Top Bar */}
+      <header className="pointer-events-none fixed top-0 inset-x-0 z-20 p-3 sm:p-4 flex flex-col gap-2">
+        <div className="flex items-start justify-between gap-2">
+          <Glass
+            style={{ "--lg-glass-bend": 0.72, "--lg-glass-dispersion": 0 }}
+            className="pointer-events-auto rounded-2xl px-5 py-2.5 bg-[#355192]/22 flex items-center"
+          >
+            <span className="font-cinzel text-base sm:text-lg font-bold tracking-wide text-[#058aff]">
+              LuminaLab - Light simulation
+            </span>
+          </Glass>
+
+          <div className="pointer-events-auto flex items-center gap-1.5 scale-[0.84] origin-top-right">
+            <Button
+              variant="glass"
+              icon={<Camera className="w-3.5 h-3.5" />}
+              aria-label="Export PNG"
+              onClick={handleExportPNG}
+            >
+              <span className="hidden sm:inline text-xs font-semibold">Snapshot</span>
+            </Button>
+            <Button
+              variant="glass"
+              icon={<RotateCcw className="w-3.5 h-3.5" />}
+              aria-label="Reset Bench"
+              onClick={handleReset}
+            >
+              <span className="hidden sm:inline text-xs font-semibold">Reset</span>
+            </Button>
+            <Button
+              variant="tinted"
+              icon={<SlidersHorizontal className="w-3.5 h-3.5" />}
+              aria-label="Toggle Controls"
+              onClick={() => setPanelOpen((o) => !o)}
+            >
+              <span className="text-xs font-bold">{panelOpen ? "Hide Controls" : "Controls"}</span>
+            </Button>
+          </div>
+        </div>
+
+        {/* Experiments using standalone Glisse TabBar */}
+        <div
+          style={{ "--lg-glass-bend": 0.72, "--lg-glass-dispersion": 0 }}
+          className="pointer-events-auto max-w-[96vw] overflow-x-auto no-scrollbar py-0.5"
+        >
+          <div className="w-fit">
+            <TabBar
+              aria-label="Experiments"
+              items={experimentTabItems}
+              value={activePresetId}
+              onValueChange={handleExperimentTab}
+            />
+          </div>
+        </div>
+      </header>
+
+      {/* Right Floating Control Panel */}
+      {panelOpen && (
+        <aside className="pointer-events-none fixed right-3 left-3 sm:left-auto sm:right-4 top-[132px] sm:top-[128px] z-20 flex justify-end">
+          <ControlPanel
+            instrument={simState.instrument}
+            source={simState.source}
+            parallelBeam={simState.parallelBeam}
+            material={simState.material}
+            size={simState.size}
+            beamAngle={simState.beamAngle}
+            instAngle={simState.instAngle}
+            curvature={simState.curvature}
+            showNormals={simState.showNormals}
+            showVirtualRays={simState.showVirtualRays}
+            showPartialReflections={simState.showPartialReflections}
+            scatteringEnabled={simState.scatteringEnabled}
+            onUpdate={handleUpdate}
+          />
+        </aside>
+      )}
+
+      {/* Bottom-Left Shifted Telemetry Bar */}
+      <div className="pointer-events-none fixed bottom-[86px] left-3 xl:bottom-5 xl:left-4 z-20 max-w-[calc(100vw-24px)]">
+        <TelemetryHUD subscribe={subscribeTelemetry} />
+      </div>
+
+      {/* Bottom-Center Glisse Instrument Dock */}
+      <footer className="pointer-events-none fixed bottom-3 sm:bottom-5 inset-x-0 z-20 flex justify-center px-3">
+        <InstrumentDock instrument={simState.instrument} onChange={handleInstrumentChange} />
+      </footer>
+    </div>
+  );
+}

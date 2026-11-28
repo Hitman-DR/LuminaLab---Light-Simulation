@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no"
+    />
+    <meta name="theme-color" content="#000000" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Google+Sans:wght@400..700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <title>LuminaLab - Light simulation</title>
+    {% for css in css_files %}
+      <link rel="stylesheet" href="{{ url_for('static', filename='dist/' ~ css) }}" />
+    {% endfor %}
+  </head>
+  <body class="bg-black text-white antialiased overflow-hidden select-none">
+    <div id="root"></div>
+    <script type="module" nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='dist/' ~ js_file) }}"></script>
+  </body>
+</html>
