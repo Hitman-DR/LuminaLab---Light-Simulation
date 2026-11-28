@@ -21,4 +21,4 @@ COPY templates ./templates
 COPY --from=frontend /app/static/dist ./static/dist
 
 EXPOSE 10000
-CMD ["sh", "-c", "gunicorn -w 2 --threads 4 -b 0.0.0.0:${PORT:-10000} app:app"]
+CMD ["sh", "-c", "python -m gunicorn -w 2 --threads 4 -b 0.0.0.0:${PORT:-10000} app:app"]
