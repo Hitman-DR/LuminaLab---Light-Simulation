@@ -1,3 +1,6 @@
+// ============================================================================
+// CIE 1931 2° Colorimetry (Wyman, Sloan, Shirley) for True Blackbody RGB
+// ============================================================================
 function cieX(nm) {
   const t1 = (nm - 442.0) * (nm < 442.0 ? 0.0624 : 0.0374);
   const t2 = (nm - 599.8) * (nm < 599.8 ? 0.0264 : 0.0323);
@@ -35,8 +38,8 @@ function xyzToSrgbBytes(X, Y, Z, exposure = 1.0) {
 // ============================================================================
 // 1. BLACKBODY RADIATION (Planck's Law, Wien's Law, Stefan-Boltzmann, Rayleigh-Jeans)
 // ============================================================================
-const C1 = 1.19104297e29; // 2hc^2 in W * nm^4 / (m^2 * sr)
-const C2 = 1.43877688e7;  // hc/k_B in nm * K
+const C1 = 1.19104297e29;
+const C2 = 1.43877688e7;
 const SIGMA = 5.6703744e-8;
 
 export function planckRadiance(nm, tempK) {
@@ -86,7 +89,6 @@ export const PHOTO_METALS = {
   na: { id: "na", label: "Sodium", symbol: "Na", phiEv: 2.28 },
   zn: { id: "zn", label: "Zinc", symbol: "Zn", phiEv: 4.30 },
   cu: { id: "cu", label: "Copper", symbol: "Cu", phiEv: 4.70 },
-  pt: { id: "pt", label: "Platinum", symbol: "Pt", phiEv: 6.35 },
 };
 
 export function computePhotoelectric({ lambdaNm, metalId, intensityPct, voltageV }) {
@@ -94,9 +96,8 @@ export function computePhotoelectric({ lambdaNm, metalId, intensityPct, voltageV
   const photonEv = HC_EV_NM / lambdaNm;
   const thresholdNm = HC_EV_NM / metal.phiEv;
   const kMaxEv = Math.max(0, photonEv - metal.phiEv);
-  const stoppingV = kMaxEv; // 1 eV / e = 1 V
+  const stoppingV = kMaxEv;
 
-  // Photocurrent (mA) proportional to intensity when photon energy > work function
   const iSat = (intensityPct / 100) * 4.5;
   let currentMa = 0;
   if (kMaxEv > 0) {
@@ -126,7 +127,6 @@ export function doubleSlitIntensity(sinTheta, lambdaNm, slitWidthUm, slitSepUm, 
   const beta = (Math.PI * slitWidthUm * sinTheta) / lambdaUm;
   const singleSlit = Math.abs(beta) < 1e-6 ? 1 : (Math.sin(beta) / beta) ** 2;
 
-  // Which-way measurement collapses double-slit interference into single-slit distribution
   if (whichWayDetector) return singleSlit;
 
   const delta = (Math.PI * slitSepUm * sinTheta) / lambdaUm;
