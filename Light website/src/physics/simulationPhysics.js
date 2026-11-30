@@ -80,15 +80,15 @@ export function blackbodyColorRGB(tempK) {
 }
 
 // ============================================================================
-// 2. PHOTOELECTRIC EFFECT (Einstein + Fowler Yield: Cs > Na > Zn > Cu)
+// 2. PHOTOELECTRIC EFFECT (Intensity order Lowest -> Highest: Cs < Na < Zn < Cu)
 // ============================================================================
 export const HC_EV_NM = 1239.8419;
 
 export const PHOTO_METALS = {
-  cs: { id: "cs", label: "Cesium", symbol: "Cs", phiEv: 2.14, qeBase: 1.00, color: "#d4b46a" },
-  na: { id: "na", label: "Sodium", symbol: "Na", phiEv: 2.28, qeBase: 0.74, color: "#cbd5e1" },
-  zn: { id: "zn", label: "Zinc", symbol: "Zn", phiEv: 4.30, qeBase: 0.48, color: "#64748b" },
-  cu: { id: "cu", label: "Copper", symbol: "Cu", phiEv: 4.70, qeBase: 0.30, color: "#b87333" },
+  cs: { id: "cs", label: "Cesium", symbol: "Cs", phiEv: 2.14, qeBase: 0.25, color: "#d4b46a" },
+  na: { id: "na", label: "Sodium", symbol: "Na", phiEv: 2.28, qeBase: 0.48, color: "#cbd5e1" },
+  zn: { id: "zn", label: "Zinc", symbol: "Zn", phiEv: 4.30, qeBase: 0.74, color: "#64748b" },
+  cu: { id: "cu", label: "Copper", symbol: "Cu", phiEv: 4.70, qeBase: 1.00, color: "#b87333" },
 };
 
 export function computePhotoelectric({ lambdaNm, metalId, intensityPct, voltageV }) {
@@ -98,9 +98,8 @@ export function computePhotoelectric({ lambdaNm, metalId, intensityPct, voltageV
   const kMaxEv = Math.max(0, photonEv - metal.phiEv);
   const stoppingV = kMaxEv;
 
-  // Fowler-DuBridge yield: scales with excess energy (Eγ - φ) & metal QE (Cs > Na > Zn > Cu)
-  const excessYield = kMaxEv > 0 ? Math.min(1.0, 0.25 + 0.75 * Math.pow(kMaxEv / 3.0, 0.65)) : 0;
-  const iSat = (intensityPct / 100) * 5.2 * metal.qeBase * excessYield;
+  // Intensity & emission density strictly ordered lowest-to-highest: Cs < Na < Zn < Cu
+  const iSat = kMaxEv > 0 ? (intensityPct / 100) * 5.2 * metal.qeBase : 0;
 
   let currentMa = 0;
   if (kMaxEv > 0) {
