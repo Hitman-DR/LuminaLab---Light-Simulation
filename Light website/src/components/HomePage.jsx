@@ -103,7 +103,7 @@ function createRainbowStreakSprite(variant = 0) {
   return c;
 }
 
-function InteractiveRainbowCanvas({ pointerRef, hoveredConceptRef, burstQueueRef }) {
+function InteractiveRainbowCanvas({ pointerRef, hoveredConceptRef, burstQueueRef, buttonsRowRef }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -121,16 +121,20 @@ function InteractiveRainbowCanvas({ pointerRef, hoveredConceptRef, burstQueueRef
     let w = 0;
     let h = 0;
     let dpr = 1;
+    let buttonsRect = null;
 
-    const resize = () => {
+    const measure = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const rect = canvas.getBoundingClientRect();
       w = rect.width;
       h = rect.height;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
+      if (buttonsRowRef.current) {
+        buttonsRect = buttonsRowRef.current.getBoundingClientRect();
+      }
     };
-    resize();
+    measure();
 
     const baseAngle = (39 * Math.PI) / 180;
     const streaks = Array.from({ length: 52 }, (_, i) => {
@@ -139,8 +143,6 @@ function InteractiveRainbowCanvas({ pointerRef, hoveredConceptRef, burstQueueRef
       return {
         x: Math.random() * (w + 340) - 170,
         y: Math.random() * (h + 340) - 170,
-        vxPush: 0,
-        vyPush: 0,
         angle,
         cos: Math.cos(angle),
         sin: Math.sin(angle),
@@ -148,7 +150,6 @@ function InteractiveRainbowCanvas({ pointerRef, hoveredConceptRef, burstQueueRef
         scale,
         alpha: 0.46 + Math.random() * 0.54,
         sprite: sprites[i % 3],
-        color: SPARK_PALETTE[i % SPARK_PALETTE.length],
       };
     });
 
@@ -158,6 +159,7 @@ function InteractiveRainbowCanvas({ pointerRef, hoveredConceptRef, burstQueueRef
     let smoothX = w * 0.5;
     let smoothY = h * 0.5;
     let smoothPresence = 0;
+    let smoothReticle = 0;
     let rippleTimer = 0;
     let sparkTimer = 0;
     let lastConcept = null;
@@ -176,20 +178,34 @@ function InteractiveRainbowCanvas({ pointerRef, hoveredConceptRef, burstQueueRef
 
       smoothX += (ptr.x - smoothX) * 0.16;
       smoothY += (ptr.y - smoothY) * 0.16;
-      const targetPresence = ptr.active ? 1 : 0;
-      smoothPresence += (targetPresence - smoothPresence) * 0.1;
+      smoothPresence += ((ptr.active ? 1 : 0) - smoothPresence) * 0.1;
 
-      // Consume click chromatic shockwaves
+      // Detect whether cursor is over or near the 4 concept buttons
+      let nearButtons = Boolean(concept);
+      if (!nearButtons && ptr.active && buttonsRect) {
+        const pad = 52;
+        if (
+          smoothX >= buttonsRect.left - pad &&
+          smoothX <= buttonsRect.right + pad &&
+          smoothY >= buttonsRect.top - pad &&
+          smoothY <= buttonsRect.bottom + pad
+        ) {
+          nearButtons = true;
+        }
+      }
+      smoothReticle += ((ptr.active && !nearButtons ? 1 : 0) - smoothReticle) * 0.14;
+
+      // Color ripple shockwaves when clicked
       while (burstQueueRef.current.length > 0) {
         const b = burstQueueRef.current.shift();
         shockwaves.push(
-          { x: b.x, y: b.y, r: 8, speed: 440, alpha: 0.9, color: "#ff4419", width: 2.5 },
-          { x: b.x, y: b.y, r: 4, speed: 390, alpha: 0.9, color: "#2FBC61", width: 2.2 },
-          { x: b.x, y: b.y, r: 2, speed: 340, alpha: 0.95, color: "#058aff", width: 2.4 }
+          { x: b.x, y: b.y, r: 8, speed: 440, alpha: 0.95, color: "#ff4419", width: 2.6 },
+          { x: b.x, y: b.y, r: 4, speed: 390, alpha: 0.95, color: "#2FBC61", width: 2.3 },
+          { x: b.x, y: b.y, r: 2, speed: 340, alpha: 0.98, color: "#058aff", width: 2.5 }
         );
-        for (let k = 0; k < 20 && sparks.length < 90; k++) {
-          const ang = (k / 20) * Math.PI * 2 + Math.random() * 0.2;
-          const spd = 150 + Math.random() * 200;
+        for (let k = 0; k < 22 && sparks.length < 95; k++) {
+          const ang = (k / 22) * Math.PI * 2 + Math.random() * 0.2;
+          const spd = 150 + Math.random() * 210;
           sparks.push({
             x: b.x,
             y: b.y,
@@ -200,17 +216,6 @@ function InteractiveRainbowCanvas({ pointerRef, hoveredConceptRef, burstQueueRef
             size: 2.4 + Math.random() * 2.2,
           });
         }
-        // Radially scatter nearby falling rainbow shards
-        for (const s of streaks) {
-          const dx = s.x - b.x;
-          const dy = s.y - b.y;
-          const dist = Math.hypot(dx, dy) || 1;
-          if (dist < 320) {
-            const impulse = (1 - dist / 320) * 340;
-            s.vxPush += (dx / dist) * impulse;
-            s.vyPush += (dy / dist) * impulse;
-          }
-        }
       }
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -219,13 +224,13 @@ function InteractiveRainbowCanvas({ pointerRef, hoveredConceptRef, burstQueueRef
       // 1. Cursor-revealed Dusk Blue precision grid + caustic lens spotlight
       if (smoothPresence > 0.02) {
         ctx.save();
-        const lensRadius = 225;
+        const lensRadius = 220;
         ctx.beginPath();
         ctx.arc(smoothX, smoothY, lensRadius, 0, Math.PI * 2);
         ctx.clip();
 
         const step = 28;
-        ctx.strokeStyle = `rgba(53, 81, 146, ${0.42 * smoothPresence})`;
+        ctx.strokeStyle = `rgba(53, 81, 146, ${0.40 * smoothPresence})`;
         ctx.lineWidth = 1;
         ctx.beginPath();
         const startX = Math.floor((smoothX - lensRadius) / step) * step;
@@ -243,8 +248,8 @@ function InteractiveRainbowCanvas({ pointerRef, hoveredConceptRef, burstQueueRef
         ctx.stroke();
 
         const halo = ctx.createRadialGradient(smoothX, smoothY, 8, smoothX, smoothY, lensRadius);
-        halo.addColorStop(0, `rgba(5, 138, 255, ${0.22 * smoothPresence})`);
-        halo.addColorStop(0.45, `rgba(49, 177, 188, ${0.10 * smoothPresence})`);
+        halo.addColorStop(0, `rgba(5, 138, 255, ${0.20 * smoothPresence})`);
+        halo.addColorStop(0.45, `rgba(49, 177, 188, ${0.09 * smoothPresence})`);
         halo.addColorStop(1, "rgba(0, 0, 0, 1)");
         ctx.fillStyle = halo;
         ctx.fillRect(smoothX - lensRadius, smoothY - lensRadius, lensRadius * 2, lensRadius * 2);
@@ -282,8 +287,8 @@ function InteractiveRainbowCanvas({ pointerRef, hoveredConceptRef, burstQueueRef
       }
       lastConcept = concept;
 
-      // Rich multi-color dispersion wake when moving the mouse
-      if (ptr.active && ptr.speed > 140 && sparks.length < 80 && Math.random() < 0.72) {
+      // Multi-color swipe dispersion sparks
+      if (ptr.active && ptr.speed > 140 && sparks.length < 85 && Math.random() < 0.72) {
         sparks.push({
           x: smoothX + (Math.random() - 0.5) * 26,
           y: smoothY + (Math.random() - 0.5) * 26,
@@ -298,11 +303,11 @@ function InteractiveRainbowCanvas({ pointerRef, hoveredConceptRef, burstQueueRef
 
       ctx.globalCompositeOperation = "lighter";
 
-      // Click Chromatic Shockwaves
+      // Click Chromatic Color Ripples
       for (let i = shockwaves.length - 1; i >= 0; i--) {
         const sw = shockwaves[i];
         sw.r += sw.speed * dt;
-        sw.alpha -= 1.05 * dt;
+        sw.alpha -= 1.0 * dt;
         if (sw.alpha <= 0) {
           shockwaves.splice(i, 1);
           continue;
@@ -349,20 +354,14 @@ function InteractiveRainbowCanvas({ pointerRef, hoveredConceptRef, burstQueueRef
         ctx.fill();
       }
 
-      // 3. Intense Rainbow Rain + Noticeable Cursor Refraction + Spectral Coupling Beams
+      // 3. Steady Intense Rainbow Rain (no cursor stick bending/pushing)
       const rainBoost = concept === "optics" ? 1.32 : 1.0;
-      const nearby = [];
-
       for (const s of streaks) {
         if (!reducedMotion) {
-          s.x += (s.cos * s.speed * rainBoost + s.vxPush) * dt;
-          s.y += (s.sin * s.speed * rainBoost + s.vyPush) * dt;
-          s.vxPush *= 0.93;
-          s.vyPush *= 0.93;
+          s.x += s.cos * s.speed * rainBoost * dt;
+          s.y += s.sin * s.speed * rainBoost * dt;
 
-          if (s.x > w + 260 || s.y > h + 260 || s.x < -300 || s.y < -300) {
-            s.vxPush = 0;
-            s.vyPush = 0;
+          if (s.x > w + 260 || s.y > h + 260) {
             if (Math.random() < 0.55) {
               s.x = Math.random() * w * 0.9 - 220;
               s.y = -180 - Math.random() * 140;
@@ -373,61 +372,20 @@ function InteractiveRainbowCanvas({ pointerRef, hoveredConceptRef, burstQueueRef
           }
         }
 
-        let deflect = 0;
-        let proxBoost = 0;
-        let shiftX = 0;
-        let shiftY = 0;
-
-        if (smoothPresence > 0.04) {
-          const dx = s.x - smoothX;
-          const dy = s.y - smoothY;
-          const dist = Math.hypot(dx, dy);
-          if (dist < 250) {
-            const factor = (1 - dist / 250) * smoothPresence;
-            const cross = dx * s.sin - dy * s.cos;
-            // Noticeable ±28° optical bending & parting around cursor lens
-            deflect = (cross >= 0 ? 1 : -1) * factor * 0.48;
-            proxBoost = factor * 0.45;
-            if (dist > 1) {
-              shiftX = (dx / dist) * factor * 24;
-              shiftY = (dy / dist) * factor * 24;
-            }
-            if (nearby.length < 6) {
-              nearby.push({ x: s.x + shiftX, y: s.y + shiftY, factor, color: s.color });
-            }
-          }
-        }
-
         const drawW = 380 * s.scale;
         const drawH = 56 * s.scale;
 
         ctx.save();
-        ctx.translate(s.x + shiftX, s.y + shiftY);
-        ctx.rotate(s.angle + deflect);
-        ctx.globalAlpha = Math.min(1, s.alpha * rainBoost + proxBoost);
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.angle);
+        ctx.globalAlpha = Math.min(1, s.alpha * rainBoost);
         ctx.drawImage(s.sprite, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
         ctx.restore();
       }
 
-      // 4. Cursor Spectral Coupling Filaments + Rotating Prism Lens Ring
-      if (smoothPresence > 0.05) {
-        // Tapered rainbow filaments locking onto nearby passing shards
-        for (const n of nearby) {
-          const grad = ctx.createLinearGradient(smoothX, smoothY, n.x, n.y);
-          grad.addColorStop(0, "rgba(255, 255, 255, 0.7)");
-          grad.addColorStop(0.5, n.color);
-          grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-          ctx.strokeStyle = grad;
-          ctx.globalAlpha = n.factor * 0.65;
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.moveTo(smoothX, smoothY);
-          ctx.lineTo(n.x, n.y);
-          ctx.stroke();
-        }
-
-        // Sleek rotating prismatic lens arcs around cursor
-        ctx.globalAlpha = 0.65 * smoothPresence;
+      // 4. Rotating Prismatic Circle Outline (fades out cleanly when near buttons)
+      if (smoothReticle > 0.03) {
+        ctx.globalAlpha = 0.65 * smoothReticle;
         ctx.lineWidth = 1.6;
         ctx.strokeStyle = "#31B1BC";
         ctx.beginPath();
@@ -440,7 +398,7 @@ function InteractiveRainbowCanvas({ pointerRef, hoveredConceptRef, burstQueueRef
         ctx.stroke();
 
         ctx.strokeStyle = "#a855f7";
-        ctx.globalAlpha = 0.45 * smoothPresence;
+        ctx.globalAlpha = 0.45 * smoothReticle;
         ctx.beginPath();
         ctx.arc(smoothX, smoothY, 54, -lensSpin * 0.7, -lensSpin * 0.7 + Math.PI * 0.9);
         ctx.stroke();
@@ -451,14 +409,14 @@ function InteractiveRainbowCanvas({ pointerRef, hoveredConceptRef, burstQueueRef
       }
     };
 
-    window.addEventListener("resize", resize);
+    window.addEventListener("resize", measure);
     rafId = requestAnimationFrame(render);
 
     return () => {
-      window.removeEventListener("resize", resize);
+      window.removeEventListener("resize", measure);
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [pointerRef, hoveredConceptRef, burstQueueRef]);
+  }, [pointerRef, hoveredConceptRef, burstQueueRef, buttonsRowRef]);
 
   return (
     <canvas
@@ -486,7 +444,6 @@ function ConceptHoverButton({ concept, isHovered, onHover, onClick }) {
       onMouseMove={handleMouseMove}
       className="relative rounded-full transition-transform duration-300 ease-out hover:-translate-y-1 hover:scale-[1.03]"
     >
-      {/* Subtle cursor-tracked optical rim glow */}
       <div
         className="pointer-events-none absolute -inset-[1px] rounded-full transition-opacity duration-300"
         style={{
@@ -511,6 +468,7 @@ export default function HomePage({ onNavigate }) {
   const [hoveredConcept, setHoveredConcept] = useState(null);
 
   const hoveredConceptRef = useRef(null);
+  const buttonsRowRef = useRef(null);
   const burstQueueRef = useRef([]);
   const pointerRef = useRef({ x: 0, y: 0, speed: 0, active: false, lastX: 0, lastY: 0, lastT: 0 });
 
@@ -535,7 +493,6 @@ export default function HomePage({ onNavigate }) {
   };
 
   const handlePointerDown = (e) => {
-    // Trigger chromatic shockwave if clicking background (ignore clicks on interactive buttons)
     if (e.target.closest("button")) return;
     burstQueueRef.current.push({ x: e.clientX, y: e.clientY });
   };
@@ -560,11 +517,12 @@ export default function HomePage({ onNavigate }) {
         />
       </div>
 
-      {/* Intense Animated Rainbow Rain + Optical Prism Lens & Shockwave FX */}
+      {/* Intense Animated Rainbow Rain + Click Color Ripples + Smart Cursor Reticle */}
       <InteractiveRainbowCanvas
         pointerRef={pointerRef}
         hoveredConceptRef={hoveredConceptRef}
         burstQueueRef={burstQueueRef}
+        buttonsRowRef={buttonsRowRef}
       />
 
       {/* Subtle Readability Vignette */}
@@ -572,52 +530,4 @@ export default function HomePage({ onNavigate }) {
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(circle at 25% 50%, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.62) 100%)",
-        }}
-      />
-
-      {/* Foreground Content */}
-      <main className="relative z-10 w-full max-w-6xl mx-auto px-6 sm:px-10 flex flex-col gap-10">
-        {/* Left: Big, Single-Line Bold Cinzel Title in #3b82f6 */}
-        <div className="w-full text-left">
-          <h1 className="font-cinzel-hero font-extrabold text-[#3b82f6] text-[clamp(1.55rem,4.2vw,3.75rem)] sm:whitespace-nowrap leading-none tracking-wide drop-shadow-[0_6px_28px_rgba(59,130,246,0.34)]">
-            LuminaLab - Light simulation
-          </h1>
-        </div>
-
-        {/* Center: CSS-Blurred Frosted Marquee */}
-        <div className="w-full flex justify-center">
-          <div className="w-full max-w-4xl rounded-full bg-white/[0.04] backdrop-blur-md border border-white/10 py-3 overflow-hidden marquee-mask shadow-[0_8px_32px_rgba(0,0,0,0.45)]">
-            <div className="animate-marquee items-center">
-              {marqueeItems.map((topic, i) => (
-                <span
-                  key={`${topic}-${i}`}
-                  className="px-5 text-xs sm:text-sm font-semibold uppercase tracking-[0.22em] text-white/85 whitespace-nowrap flex items-center gap-5"
-                >
-                  <span>{topic}</span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#3b82f6]/80" />
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Center: 4 Glisse Liquid Glass Concept Buttons (no formula text underneath) */}
-        <div
-          style={{ "--lg-glass-bend": 0.88, "--lg-glass-dispersion": 0.48 }}
-          className="w-full flex flex-wrap items-center justify-center gap-3.5 sm:gap-4"
-        >
-          {CONCEPTS.map((concept) => (
-            <ConceptHoverButton
-              key={concept.id}
-              concept={concept}
-              isHovered={hoveredConcept === concept.id}
-              onHover={handleConceptHover}
-              onClick={() => onNavigate(concept.id)}
-            />
-          ))}
-        </div>
-      </main>
-    </div>
-  );
-}
+            "radial-gradient(circle at 25% 50%, rgba(0,0,0,0.28) 0%, rgba(
