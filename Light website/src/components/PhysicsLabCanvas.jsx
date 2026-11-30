@@ -82,7 +82,7 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
       };
 
       // ================================================================
-      // 1. BLACKBODY RADIATION (SCALED UP)
+      // 1. BLACKBODY RADIATION
       // ================================================================
       if (activePage === "blackbody") {
         const { bbTemp, bbShowClassical } = params;
@@ -106,7 +106,6 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
         ctx.arc(starX, starY, starR, 0, Math.PI * 2);
         ctx.fill();
 
-        // Larger Planck Spectrum Graph
         const gx = w >= 900 ? w * 0.30 : w * 0.36;
         const gw = Math.min(w * 0.44, 640);
         const gh = Math.min(h * 0.56, 420);
@@ -114,7 +113,6 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
         const minNm = 150;
         const maxNm = 2200;
 
-        // Visible Rainbow Window (380-740 nm)
         const visX1 = gx + ((380 - minNm) / (maxNm - minNm)) * gw;
         const visX2 = gx + ((740 - minNm) / (maxNm - minNm)) * gw;
         const steps = 32;
@@ -172,7 +170,6 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
         }
         ctx.stroke();
 
-        // Wien Peak Pin + Drop Line
         if (peakNm >= minNm && peakNm <= maxNm) {
           const px = gx + ((peakNm - minNm) / (maxNm - minNm)) * gw;
           const py = gy - gh * 0.9;
@@ -208,7 +205,7 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
       }
 
       // ================================================================
-      // 2. PHOTOELECTRIC EFFECT (SCALED UP QUARTZ TUBE + CIRCUIT)
+      // 2. PHOTOELECTRIC EFFECT (COUPLED EXACT KINEMATICS)
       // ================================================================
       else if (activePage === "photoelectric") {
         const { peLambda, peMetal, peIntensity, peVoltage } = params;
@@ -226,8 +223,8 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
         const tubeY = cy - tubeH * 0.5;
         const cathodeX = tubeX + 56;
         const anodeX = tubeX + tubeW - 56;
+        const gapPx = anodeX - cathodeX;
 
-        // Quartz Vacuum Tube Shell
         ctx.fillStyle = "rgba(25, 129, 177, 0.09)";
         ctx.strokeStyle = "rgba(49, 177, 188, 0.62)";
         ctx.lineWidth = 2.4;
@@ -236,9 +233,8 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
         ctx.fill();
         ctx.stroke();
 
-        // Cathode & Anode Plates
         const plateH = tubeH * 0.62;
-        ctx.fillStyle = "#355192";
+        ctx.fillStyle = peMetal === "cu" ? "#b87333" : "#355192";
         ctx.strokeStyle = "#31B1BC";
         ctx.lineWidth = 2.2;
         ctx.fillRect(cathodeX - 14, cy - plateH / 2, 16, plateH);
@@ -248,7 +244,6 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
         ctx.fillRect(anodeX, cy - plateH / 2, 14, plateH);
         ctx.strokeRect(anodeX, cy - plateH / 2, 14, plateH);
 
-        // External Circuit Loop with Ammeter & Voltage Bias
         const loopY = tubeY + tubeH + 46;
         ctx.save();
         ctx.strokeStyle = "rgba(53, 81, 146, 0.75)";
@@ -274,7 +269,6 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
         ctx.fillText(`${res.currentMa.toFixed(1)}mA`, midLoopX, loopY);
         ctx.restore();
 
-        // Incoming Photon Beams hitting Cathode
         const beamCol = peLambda < 380 ? "rgb(175, 95, 255)" : wavelengthToRGB(peLambda);
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
@@ -300,22 +294,22 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
         }
         ctx.restore();
 
-        // Spawn & Integrate Ballistic Photoelectrons
+        // Exact energy-coupled kinematics: v0 = alpha * sqrt(K), a = (alpha^2 * V) / (2 * gapPx)
+        const alpha = 240;
         if (res.emits && Math.random() < (peIntensity / 100) * 0.72 && electronsRef.current.length < 56) {
-          const kEv = res.kMaxEv * (0.25 + 0.75 * Math.random());
-          const v0 = 150 + Math.sqrt(kEv) * 175;
+          const kEv = res.kMaxEv * (0.3 + 0.7 * Math.random());
           electronsRef.current.push({
-            x: cathodeX + 5,
+            x: cathodeX + 4,
             y: cy + (Math.random() - 0.5) * (plateH * 0.78),
-            vx: v0,
-            vy: (Math.random() - 0.5) * 20,
+            vx: alpha * Math.sqrt(kEv),
+            vy: (Math.random() - 0.5) * 14,
           });
         }
 
+        const ax = (alpha * alpha * peVoltage) / (2 * gapPx);
         const nextElectrons = [];
         ctx.fillStyle = "#2FBC61";
         for (const e of electronsRef.current) {
-          const ax = peVoltage * 280;
           e.vx += ax * dt;
           e.x += e.vx * dt;
           e.y += e.vy * dt;
@@ -345,115 +339,131 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
       }
 
       // ================================================================
-      // 3. DOUBLE SLIT EXPERIMENT (SCALED UP + 3D VERTICAL SLIT PLATE)
+      // 3. DOUBLE SLIT EXPERIMENT (TRUE MILLIMETER SCREEN + EXACT PATH GEOMETRY)
       // ================================================================
       else if (activePage === "double_slit") {
         const { dsLambda, dsSlitWidth, dsSlitSep, dsScreenDist, dsQuantum, dsWhichWay, dsWhite } = params;
 
-        const dsKey = `${dsLambda}|${dsSlitWidth}|${dsSlitSep}|${dsWhichWay}|${dsWhite}`;
+        const dsKey = `${dsLambda}|${dsSlitWidth}|${dsSlitSep}|${dsScreenDist}|${dsWhichWay}|${dsWhite}`;
         if (prevDsKeyRef.current !== dsKey) {
           prevDsKeyRef.current = dsKey;
           photonHitsRef.current = [];
         }
 
         const cy = h * 0.5;
-        const barrierX = w >= 900 ? w * 0.22 : w * 0.24;
+        const barrierX = w >= 900 ? w * 0.20 : w * 0.22;
         const screenX = Math.min(w * 0.62, barrierX + dsScreenDist * 195);
-        const halfH = Math.min(h * 0.38, 275);
-        const maxAngleRad = 0.085;
+        const halfH = Math.min(h * 0.38, 270);
+        const screenMaxMm = 65; // True physical screen span: -65 mm to +65 mm
+        const lMm = dsScreenDist * 1000;
 
-        const waveCol = dsWhite ? "rgba(240, 248, 255, 0.55)" : wavelengthToRGB(dsLambda);
+        const waveCol = dsWhite ? "rgba(240, 248, 255, 0.58)" : wavelengthToRGB(dsLambda);
         const waveSpacing = (dsLambda / 550) * 24;
         const phaseShift = (t * 64) % waveSpacing;
 
-        // Incoming Plane Wavefronts
+        // 1. Incoming Coherent Planar Wavefronts hitting Barrier
         ctx.save();
         ctx.strokeStyle = waveCol;
         ctx.lineWidth = 2.2;
-        ctx.globalAlpha = 0.48;
-        for (let wx = barrierX - 180 + phaseShift; wx < barrierX - 14; wx += waveSpacing) {
+        ctx.globalAlpha = 0.5;
+        for (let wx = barrierX - 180 + phaseShift; wx < barrierX - 6; wx += waveSpacing) {
           ctx.beginPath();
-          ctx.moveTo(wx, cy - 125);
-          ctx.lineTo(wx, cy + 125);
+          ctx.moveTo(wx, cy - 115);
+          ctx.lineTo(wx, cy + 115);
           ctx.stroke();
         }
         ctx.restore();
 
-        // Emerging Circular Wavefronts (behind/in front of plate)
-        const pxSep = Math.min(82, Math.max(24, dsSlitSep * 0.95));
-        const pxW = Math.max(4, Math.min(16, dsSlitWidth * 0.85));
+        // 2. Clean Cross-Sectional Double-Slit Barrier (proportional slit width & spacing)
+        const pxSep = Math.min(84, Math.max(26, dsSlitSep * 0.92));
+        const pxW = Math.max(4, Math.min(18, dsSlitWidth * 0.9));
         const slits = [-pxSep / 2, pxSep / 2];
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(barrierX, cy - halfH, screenX - barrierX, halfH * 2);
-        ctx.clip();
-        ctx.globalCompositeOperation = "lighter";
-        ctx.strokeStyle = waveCol;
-        ctx.lineWidth = 1.4;
-        for (const sOff of slits) {
-          for (let r = phaseShift; r < screenX - barrierX + 40; r += waveSpacing) {
-            ctx.globalAlpha = Math.max(0.03, 0.28 * (1 - r / (screenX - barrierX + 40)));
-            ctx.beginPath();
-            ctx.arc(barrierX, cy + sOff, r, -Math.PI * 0.48, Math.PI * 0.48);
-            ctx.stroke();
-          }
-        }
-        ctx.restore();
-
-        // 3D-Perspective Slit Barrier Plate (clearly reads as tall vertical SLITS, not holes)
-        const plateW = 28;
-        const skewY = -16;
-        const pLeft = barrierX - plateW * 0.5;
-        const pRight = barrierX + plateW * 0.5;
 
         ctx.save();
         ctx.fillStyle = "rgba(25, 129, 177, 0.25)";
         ctx.strokeStyle = "#31B1BC";
         ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(pLeft, cy - halfH);
-        ctx.lineTo(pRight, cy - halfH + skewY);
-        ctx.lineTo(pRight, cy + halfH + skewY);
-        ctx.lineTo(pLeft, cy + halfH);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
 
-        // Two tall vertical slit cutouts oriented parallel to the plate's perspective
-        const slitCutHalfLen = 34;
-        for (const sOff of slits) {
-          const sy = cy + sOff;
-          const cutX1 = barrierX - pxW * 0.5;
-          const cutX2 = barrierX + pxW * 0.5;
-          const cutSkew = (pxW / plateW) * skewY;
+        const plateThick = 12;
+        const xL = barrierX - plateThick / 2;
+        const topSegH = halfH + slits[0] - pxW / 2;
+        const midSegY = cy + slits[0] + pxW / 2;
+        const midSegH = pxSep - pxW;
+        const botSegY = cy + slits[1] + pxW / 2;
+        const botSegH = halfH - (slits[1] + pxW / 2);
 
-          ctx.fillStyle = "#000000";
-          ctx.strokeStyle = waveCol;
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.moveTo(cutX1, sy - slitCutHalfLen);
-          ctx.lineTo(cutX2, sy - slitCutHalfLen + cutSkew);
-          ctx.lineTo(cutX2, sy + slitCutHalfLen + cutSkew);
-          ctx.lineTo(cutX1, sy + slitCutHalfLen);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
+        for (const [ry, rh] of [
+          [cy - halfH, topSegH],
+          [midSegY, midSegH],
+          [botSegY, botSegH],
+        ]) {
+          ctx.fillRect(xL, ry, plateThick, rh);
+          ctx.strokeRect(xL, ry, plateThick, rh);
         }
+
+        // Glow inside the two slit openings
+        ctx.fillStyle = waveCol;
+        ctx.globalAlpha = 0.25;
+        ctx.fillRect(xL, cy + slits[0] - pxW / 2, plateThick, pxW);
+        ctx.fillRect(xL, cy + slits[1] - pxW / 2, plateThick, pxW);
+        ctx.globalAlpha = 1;
 
         if (dsWhichWay) {
           ctx.fillStyle = "#FF3B30";
           ctx.beginPath();
-          ctx.arc(pRight + 10, cy + slits[0] + skewY * 0.5, 5, 0, Math.PI * 2);
+          ctx.arc(barrierX + 14, cy + slits[0], 5, 0, Math.PI * 2);
           ctx.fill();
+          ctx.font = "700 10px 'Google Sans', sans-serif";
+          ctx.fillText("DETECTOR", barrierX + 46, cy + slits[0] + 3);
         }
         ctx.restore();
 
-        // Detector Screen (Quantum Dots or Wave Pattern)
+        // 3. Exact Far-Field Constructive Path Rays (m = 0, ±1, ±2) OR Incoherent Single-Slit Cone
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        if (dsWhichWay) {
+          // Which-Way measurement destroys phase coherence -> smooth non-interfering cone
+          const coneGrad = ctx.createLinearGradient(barrierX, cy, screenX, cy);
+          coneGrad.addColorStop(0, "rgba(49, 177, 188, 0.28)");
+          coneGrad.addColorStop(1, "rgba(49, 177, 188, 0.05)");
+          ctx.fillStyle = coneGrad;
+          ctx.beginPath();
+          ctx.moveTo(barrierX, cy + slits[0]);
+          ctx.lineTo(screenX, cy - halfH * 0.85);
+          ctx.lineTo(screenX, cy + halfH * 0.85);
+          ctx.lineTo(barrierX, cy + slits[1]);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // Draw exact constructive paths Δr = d sinθ = mλ from BOTH slits to each fringe maximum
+          const lambdaMm = dsLambda * 1e-6;
+          const dMm = dsSlitSep * 1e-3;
+          for (let m = -2; m <= 2; m++) {
+            const sinTh = (m * lambdaMm) / dMm;
+            if (Math.abs(sinTh) >= 0.99) continue;
+            const yMm = lMm * Math.tan(Math.asin(sinTh));
+            if (Math.abs(yMm) > screenMaxMm) continue;
+            const targetY = cy + (yMm / screenMaxMm) * halfH;
+
+            ctx.strokeStyle = dsWhite && m !== 0 ? "rgba(49, 177, 188, 0.45)" : waveCol;
+            ctx.globalAlpha = m === 0 ? 0.36 : 0.2;
+            ctx.lineWidth = m === 0 ? 1.8 : 1.2;
+            for (const sOff of slits) {
+              ctx.beginPath();
+              ctx.moveTo(barrierX, cy + sOff);
+              ctx.lineTo(screenX, targetY);
+              ctx.stroke();
+            }
+          }
+        }
+        ctx.restore();
+
+        // 4. Physical Millimeter Detector Screen (fringes scale faithfully with L, d, a, λ)
         if (dsQuantum) {
-          for (let k = 0; k < 7 && photonHitsRef.current.length < 2200; k++) {
+          for (let k = 0; k < 8 && photonHitsRef.current.length < 2400; k++) {
             const frac = Math.random() * 2 - 1;
-            const sinTheta = Math.sin(frac * maxAngleRad);
+            const yMm = frac * screenMaxMm;
+            const sinTheta = yMm / Math.hypot(yMm, lMm);
             const nm = dsWhite ? 420 + Math.random() * 250 : dsLambda;
             const prob = doubleSlitIntensity(sinTheta, nm, dsSlitWidth, dsSlitSep, dsWhichWay);
             if (Math.random() < prob) {
@@ -469,21 +479,22 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
           for (const hit of photonHitsRef.current) {
             ctx.fillStyle = hit.color;
             ctx.globalAlpha = 0.85;
-            ctx.fillRect(hit.x, hit.y, 2.5, 2.5);
+            ctx.fillRect(hit.x, hit.y, 2.4, 2.4);
           }
           ctx.restore();
         } else {
-          const samples = 200;
+          const samples = 240;
           const spectrum = dsWhite ? [650, 595, 550, 510, 470, 425] : [dsLambda];
           ctx.save();
           ctx.globalCompositeOperation = "lighter";
           for (let i = 0; i < samples; i++) {
             const frac = (i / (samples - 1)) * 2 - 1;
+            const yMm = frac * screenMaxMm;
             const py = cy + frac * halfH;
-            const sinTheta = Math.sin(frac * maxAngleRad);
+            const sinTheta = yMm / Math.hypot(yMm, lMm);
             for (const nm of spectrum) {
               const I = doubleSlitIntensity(sinTheta, nm, dsSlitWidth, dsSlitSep, dsWhichWay);
-              if (I < 0.01) continue;
+              if (I < 0.008) continue;
               ctx.fillStyle = wavelengthToRGB(nm);
               ctx.globalAlpha = Math.min(0.95, Math.pow(I, 0.55) * (dsWhite ? 0.5 : 0.95));
               ctx.fillRect(screenX - 11, py - (halfH * 2) / samples / 2, 24, (halfH * 2) / samples + 1);
@@ -492,28 +503,50 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
           ctx.restore();
         }
 
-        // Larger Intensity Profile Curve I(y)
+        // 5. Intensity Envelope Curve I(y) + Millimeter Ruler Ticks
         ctx.save();
         ctx.strokeStyle = dsWhite ? "#31B1BC" : wavelengthToRGB(dsLambda);
         ctx.lineWidth = 2.6;
+        const specWhite = [650, 595, 550, 510, 470, 425];
         ctx.beginPath();
-        for (let i = 0; i <= 200; i++) {
-          const frac = (i / 200) * 2 - 1;
+        for (let i = 0; i <= 220; i++) {
+          const frac = (i / 220) * 2 - 1;
+          const yMm = frac * screenMaxMm;
           const py = cy + frac * halfH;
-          const sinTheta = Math.sin(frac * maxAngleRad);
-          const I = doubleSlitIntensity(sinTheta, dsLambda, dsSlitWidth, dsSlitSep, dsWhichWay);
+          const sinTheta = yMm / Math.hypot(yMm, lMm);
+
+          let I = 0;
+          if (dsWhite) {
+            for (const nm of specWhite) {
+              I += doubleSlitIntensity(sinTheta, nm, dsSlitWidth, dsSlitSep, dsWhichWay);
+            }
+            I /= specWhite.length;
+          } else {
+            I = doubleSlitIntensity(sinTheta, dsLambda, dsSlitWidth, dsSlitSep, dsWhichWay);
+          }
+
           const px = screenX + 24 + I * 135;
           if (i === 0) ctx.moveTo(px, py);
           else ctx.lineTo(px, py);
         }
         ctx.stroke();
 
-        ctx.strokeStyle = "rgba(53, 81, 146, 0.65)";
+        // Millimeter axis ticks
+        ctx.strokeStyle = "rgba(53, 81, 146, 0.7)";
+        ctx.fillStyle = "#058aff";
+        ctx.font = "600 10px 'Google Sans', sans-serif";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.moveTo(screenX + 22, cy - halfH);
         ctx.lineTo(screenX + 22, cy + halfH);
         ctx.stroke();
+
+        for (const tickMm of [-60, -30, 0, 30, 60]) {
+          const ty = cy + (tickMm / screenMaxMm) * halfH;
+          ctx.fillText(`${tickMm > 0 ? "+" : ""}${tickMm}mm`, screenX - 16, ty);
+        }
         ctx.restore();
 
         const firstMaxDeg = (Math.asin(Math.min(0.99, (dsLambda / 1000) / dsSlitSep)) * 180) / Math.PI;
@@ -523,6 +556,7 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
           { label: "λ", value: dsWhite ? "White" : `${dsLambda} nm`, accent: "white" },
           { label: "θ₁", value: `${firstMaxDeg.toFixed(2)}°`, accent: "emerald" },
           { label: "Δy", value: `${fringeMm.toFixed(1)} mm`, accent: "white" },
+          { label: "L", value: `${dsScreenDist.toFixed(1)} m`, accent: "white" },
           { label: "MODE", value: dsWhichWay ? "Path Collapsed" : dsQuantum ? "Quantum Dots" : "Wave Fringes", accent: "emerald" },
         ]);
       }

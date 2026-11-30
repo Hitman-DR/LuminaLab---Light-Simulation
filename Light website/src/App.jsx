@@ -40,7 +40,7 @@ const INITIAL_OPTICS_STATE = {
 const INITIAL_LAB_PARAMS = {
   bbTemp: 5800,
   bbShowClassical: true,
-  peLambda: 260,
+  peLambda: 190,
   peMetal: "na",
   peIntensity: 75,
   peVoltage: 1.2,
@@ -275,7 +275,7 @@ export default function App() {
         </aside>
       )}
 
-      {/* Bottom-Left Shifted Telemetry Bar (larger in Blackbody, Photoelectric, Double Slit) */}
+      {/* Bottom-Left Shifted Telemetry Bar */}
       <div className="pointer-events-none fixed bottom-[86px] left-3 xl:bottom-5 xl:left-4 z-20 max-w-[calc(100vw-24px)]">
         <TelemetryHUD subscribe={subscribeTelemetry} large={page !== "optics"} />
       </div>
