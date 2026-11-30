@@ -414,4 +414,127 @@ export default function HomePage({ onNavigate }) {
   const hoveredConceptRef = useRef(null);
   const pointerRef = useRef({ x: 0, y: 0, speed: 0, active: false, lastX: 0, lastY: 0, lastT: 0 });
 
-  const handleConceptHover
+  const handleConceptHover = (id) => {
+    setHoveredConcept(id);
+    hoveredConceptRef.current = id;
+  };
+
+  const handlePointerMove = (e) => {
+    if (e.pointerType === "touch") return;
+    const now = performance.now();
+    const p = pointerRef.current;
+    const dt = Math.max(0.008, (now - p.lastT) / 1000);
+    const dist = p.active ? Math.hypot(e.clientX - p.lastX, e.clientY - p.lastY) : 0;
+    p.x = e.clientX;
+    p.y = e.clientY;
+    p.speed = Math.min(1800, dist / dt);
+    p.lastX = e.clientX;
+    p.lastY = e.clientY;
+    p.lastT = now;
+    p.active = true;
+  };
+
+  const handlePointerLeave = () => {
+    pointerRef.current.active = false;
+  };
+
+  const activeMeta = CONCEPTS.find((c) => c.id === hoveredConcept);
+
+  return (
+    <div
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      className="relative w-full h-[100dvh] bg-black overflow-hidden flex flex-col justify-center"
+    >
+      {/* Static Background Image marked for Glisse Liquid Glass */}
+      <div data-glisse-backdrop className="absolute inset-0">
+        <img
+          src={heroBg}
+          alt=""
+          className="w-full h-full object-cover object-center opacity-70"
+        />
+      </div>
+
+      {/* Intense Animated Rainbow Rain + Cursor Refraction & Concept Hover FX */}
+      <InteractiveRainbowCanvas pointerRef={pointerRef} hoveredConceptRef={hoveredConceptRef} />
+
+      {/* Subtle Readability Vignette */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(circle at 25% 50%, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.62) 100%)",
+        }}
+      />
+
+      {/* Foreground Content */}
+      <main className="relative z-10 w-full max-w-6xl mx-auto px-6 sm:px-10 flex flex-col gap-9">
+        {/* Left: Big, Single-Line Bold Cinzel Title in #3b82f6 */}
+        <div className="w-full text-left">
+          <h1 className="font-cinzel-hero font-extrabold text-[#3b82f6] text-[clamp(1.55rem,4.2vw,3.75rem)] sm:whitespace-nowrap leading-none tracking-wide drop-shadow-[0_6px_28px_rgba(59,130,246,0.34)]">
+            LuminaLab - Light simulation
+          </h1>
+        </div>
+
+        {/* Center: CSS-Blurred Frosted Marquee */}
+        <div className="w-full flex justify-center">
+          <div className="w-full max-w-4xl rounded-full bg-white/[0.04] backdrop-blur-md border border-white/10 py-3 overflow-hidden marquee-mask shadow-[0_8px_32px_rgba(0,0,0,0.45)]">
+            <div className="animate-marquee items-center">
+              {marqueeItems.map((topic, i) => (
+                <span
+                  key={`${topic}-${i}`}
+                  className="px-5 text-xs sm:text-sm font-semibold uppercase tracking-[0.22em] text-white/85 whitespace-nowrap flex items-center gap-5"
+                >
+                  <span>{topic}</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#3b82f6]/80" />
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Center: 4 Glisse Liquid Glass Concept Buttons (Option 2 Hover Effects) */}
+        <div className="w-full flex flex-col items-center gap-4">
+          <div
+            style={{ "--lg-glass-bend": 0.88, "--lg-glass-dispersion": 0.48 }}
+            className="w-full flex flex-wrap items-center justify-center gap-3.5 sm:gap-4"
+          >
+            {CONCEPTS.map((concept) => (
+              <ConceptHoverButton
+                key={concept.id}
+                concept={concept}
+                isHovered={hoveredConcept === concept.id}
+                onHover={handleConceptHover}
+                onClick={() => onNavigate(concept.id)}
+              />
+            ))}
+          </div>
+
+          {/* Live Physics Formula & Description Strip (fixed height -> zero layout shift) */}
+          <div className="min-h-[42px] flex items-center justify-center px-4">
+            <div
+              className={`rounded-full px-4 py-1.5 bg-white/[0.04] backdrop-blur-md border border-white/10 transition-all duration-300 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs ${
+                activeMeta ? "opacity-100 translate-y-0" : "opacity-0 translate-y-1 pointer-events-none"
+              }`}
+            >
+              {activeMeta && (
+                <>
+                  <span
+                    className="font-numbers font-bold"
+                    style={{ color: activeMeta.accent }}
+                  >
+                    {activeMeta.formula}
+                  </span>
+                  <span className="text-white/30 hidden sm:inline">•</span>
+                  <span className="text-white/80 font-medium text-center">
+                    {activeMeta.summary}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
