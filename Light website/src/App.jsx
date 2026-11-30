@@ -40,10 +40,10 @@ const INITIAL_OPTICS_STATE = {
 const INITIAL_LAB_PARAMS = {
   bbTemp: 5800,
   bbShowClassical: true,
-  peLambda: 190,
-  peMetal: "na",
+  peLambda: 240,
+  peMetal: "cs",
   peIntensity: 75,
-  peVoltage: 1.2,
+  peVoltage: 0.0,
   dsLambda: 532,
   dsSlitWidth: 8,
   dsSlitSep: 44,

@@ -205,7 +205,7 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
       }
 
       // ================================================================
-      // 2. PHOTOELECTRIC EFFECT (COUPLED EXACT KINEMATICS)
+      // 2. PHOTOELECTRIC EFFECT (Cs > Na > Zn > Cu YIELD & SPEED)
       // ================================================================
       else if (activePage === "photoelectric") {
         const { peLambda, peMetal, peIntensity, peVoltage } = params;
@@ -234,7 +234,7 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
         ctx.stroke();
 
         const plateH = tubeH * 0.62;
-        ctx.fillStyle = peMetal === "cu" ? "#b87333" : "#355192";
+        ctx.fillStyle = res.metal.color;
         ctx.strokeStyle = "#31B1BC";
         ctx.lineWidth = 2.2;
         ctx.fillRect(cathodeX - 14, cy - plateH / 2, 16, plateH);
@@ -294,15 +294,17 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
         }
         ctx.restore();
 
-        // Exact energy-coupled kinematics: v0 = alpha * sqrt(K), a = (alpha^2 * V) / (2 * gapPx)
-        const alpha = 240;
-        if (res.emits && Math.random() < (peIntensity / 100) * 0.72 && electronsRef.current.length < 56) {
-          const kEv = res.kMaxEv * (0.3 + 0.7 * Math.random());
+        // Electron stream density & speed strictly follow Cs > Na > Zn > Cu
+        const alpha = 225;
+        const spawnProb = Math.min(0.92, (res.iSat / 5.2) * 0.9);
+        const maxActive = Math.max(4, Math.round((res.iSat / 5.2) * 72));
+        if (res.emits && Math.random() < spawnProb && electronsRef.current.length < maxActive) {
+          const kEv = res.kMaxEv * (0.45 + 0.55 * Math.random());
           electronsRef.current.push({
             x: cathodeX + 4,
             y: cy + (Math.random() - 0.5) * (plateH * 0.78),
             vx: alpha * Math.sqrt(kEv),
-            vy: (Math.random() - 0.5) * 14,
+            vy: (Math.random() - 0.5) * 12,
           });
         }
 
@@ -316,7 +318,7 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
 
           if (e.x >= cathodeX && e.x <= anodeX && e.y > tubeY + 14 && e.y < tubeY + tubeH - 14) {
             ctx.beginPath();
-            ctx.arc(e.x, e.y, 4.5, 0, Math.PI * 2);
+            ctx.arc(e.x, e.y, 4.4, 0, Math.PI * 2);
             ctx.fill();
             nextElectrons.push(e);
           }
@@ -339,7 +341,7 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
       }
 
       // ================================================================
-      // 3. DOUBLE SLIT EXPERIMENT (TRUE MILLIMETER SCREEN + EXACT PATH GEOMETRY)
+      // 3. DOUBLE SLIT EXPERIMENT
       // ================================================================
       else if (activePage === "double_slit") {
         const { dsLambda, dsSlitWidth, dsSlitSep, dsScreenDist, dsQuantum, dsWhichWay, dsWhite } = params;
@@ -354,14 +356,13 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
         const barrierX = w >= 900 ? w * 0.20 : w * 0.22;
         const screenX = Math.min(w * 0.62, barrierX + dsScreenDist * 195);
         const halfH = Math.min(h * 0.38, 270);
-        const screenMaxMm = 65; // True physical screen span: -65 mm to +65 mm
+        const screenMaxMm = 65;
         const lMm = dsScreenDist * 1000;
 
         const waveCol = dsWhite ? "rgba(240, 248, 255, 0.58)" : wavelengthToRGB(dsLambda);
         const waveSpacing = (dsLambda / 550) * 24;
         const phaseShift = (t * 64) % waveSpacing;
 
-        // 1. Incoming Coherent Planar Wavefronts hitting Barrier
         ctx.save();
         ctx.strokeStyle = waveCol;
         ctx.lineWidth = 2.2;
@@ -374,7 +375,6 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
         }
         ctx.restore();
 
-        // 2. Clean Cross-Sectional Double-Slit Barrier (proportional slit width & spacing)
         const pxSep = Math.min(84, Math.max(26, dsSlitSep * 0.92));
         const pxW = Math.max(4, Math.min(18, dsSlitWidth * 0.9));
         const slits = [-pxSep / 2, pxSep / 2];
@@ -401,7 +401,6 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
           ctx.strokeRect(xL, ry, plateThick, rh);
         }
 
-        // Glow inside the two slit openings
         ctx.fillStyle = waveCol;
         ctx.globalAlpha = 0.25;
         ctx.fillRect(xL, cy + slits[0] - pxW / 2, plateThick, pxW);
@@ -418,11 +417,9 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
         }
         ctx.restore();
 
-        // 3. Exact Far-Field Constructive Path Rays (m = 0, ±1, ±2) OR Incoherent Single-Slit Cone
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
         if (dsWhichWay) {
-          // Which-Way measurement destroys phase coherence -> smooth non-interfering cone
           const coneGrad = ctx.createLinearGradient(barrierX, cy, screenX, cy);
           coneGrad.addColorStop(0, "rgba(49, 177, 188, 0.28)");
           coneGrad.addColorStop(1, "rgba(49, 177, 188, 0.05)");
@@ -435,7 +432,6 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
           ctx.closePath();
           ctx.fill();
         } else {
-          // Draw exact constructive paths Δr = d sinθ = mλ from BOTH slits to each fringe maximum
           const lambdaMm = dsLambda * 1e-6;
           const dMm = dsSlitSep * 1e-3;
           for (let m = -2; m <= 2; m++) {
@@ -458,7 +454,6 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
         }
         ctx.restore();
 
-        // 4. Physical Millimeter Detector Screen (fringes scale faithfully with L, d, a, λ)
         if (dsQuantum) {
           for (let k = 0; k < 8 && photonHitsRef.current.length < 2400; k++) {
             const frac = Math.random() * 2 - 1;
@@ -503,7 +498,6 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
           ctx.restore();
         }
 
-        // 5. Intensity Envelope Curve I(y) + Millimeter Ruler Ticks
         ctx.save();
         ctx.strokeStyle = dsWhite ? "#31B1BC" : wavelengthToRGB(dsLambda);
         ctx.lineWidth = 2.6;
@@ -531,7 +525,6 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
         }
         ctx.stroke();
 
-        // Millimeter axis ticks
         ctx.strokeStyle = "rgba(53, 81, 146, 0.7)";
         ctx.fillStyle = "#058aff";
         ctx.font = "600 10px 'Google Sans', sans-serif";
