@@ -530,4 +530,53 @@ export default function HomePage({ onNavigate }) {
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(circle at 25% 50%, rgba(0,0,0,0.28) 0%, rgba(
+            "radial-gradient(circle at 25% 50%, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.62) 100%)",
+        }}
+      />
+
+      {/* Foreground Content */}
+      <main className="relative z-10 w-full max-w-6xl mx-auto px-6 sm:px-10 flex flex-col gap-10">
+        {/* Left: Big, Single-Line Bold Cinzel Title in #3b82f6 */}
+        <div className="w-full text-left">
+          <h1 className="font-cinzel-hero font-extrabold text-[#3b82f6] text-[clamp(1.55rem,4.2vw,3.75rem)] sm:whitespace-nowrap leading-none tracking-wide drop-shadow-[0_6px_28px_rgba(59,130,246,0.34)]">
+            LuminaLab - Light simulation
+          </h1>
+        </div>
+
+        {/* Center: CSS-Blurred Frosted Marquee */}
+        <div className="w-full flex justify-center">
+          <div className="w-full max-w-4xl rounded-full bg-white/[0.04] backdrop-blur-md border border-white/10 py-3 overflow-hidden marquee-mask shadow-[0_8px_32px_rgba(0,0,0,0.45)]">
+            <div className="animate-marquee items-center">
+              {marqueeItems.map((topic, i) => (
+                <span
+                  key={`${topic}-${i}`}
+                  className="px-5 text-xs sm:text-sm font-semibold uppercase tracking-[0.22em] text-white/85 whitespace-nowrap flex items-center gap-5"
+                >
+                  <span>{topic}</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#3b82f6]/80" />
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Center: 4 Glisse Liquid Glass Concept Buttons */}
+        <div
+          ref={buttonsRowRef}
+          style={{ "--lg-glass-bend": 0.88, "--lg-glass-dispersion": 0.48 }}
+          className="w-full flex flex-wrap items-center justify-center gap-3.5 sm:gap-4"
+        >
+          {CONCEPTS.map((concept) => (
+            <ConceptHoverButton
+              key={concept.id}
+              concept={concept}
+              isHovered={hoveredConcept === concept.id}
+              onHover={handleConceptHover}
+              onClick={() => onNavigate(concept.id)}
+            />
+          ))}
+        </div>
+      </main>
+    </div>
+  );
+}
