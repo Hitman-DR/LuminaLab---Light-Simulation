@@ -4,6 +4,7 @@ import {
   Camera,
   Flame,
   Focus,
+  Home,
   Rainbow,
   RotateCcw,
   ShieldAlert,
@@ -11,13 +12,16 @@ import {
   Sparkles,
   Triangle,
 } from "lucide-react";
+import HomePage from "./components/HomePage.jsx";
 import OpticalCanvas from "./components/OpticalCanvas.jsx";
+import PhysicsLabCanvas from "./components/PhysicsLabCanvas.jsx";
 import InstrumentDock from "./components/InstrumentDock.jsx";
 import ControlPanel from "./components/ControlPanel.jsx";
+import PhysicsLabControls from "./components/PhysicsLabControls.jsx";
 import TelemetryHUD from "./components/TelemetryHUD.jsx";
 import { PRESETS } from "./physics/presets.js";
 
-const INITIAL_STATE = {
+const INITIAL_OPTICS_STATE = {
   instrument: "convex_lens",
   source: "laser_green",
   parallelBeam: true,
@@ -33,6 +37,22 @@ const INITIAL_STATE = {
   scatteringEnabled: false,
 };
 
+const INITIAL_LAB_PARAMS = {
+  bbTemp: 5800,
+  bbShowClassical: true,
+  peLambda: 260,
+  peMetal: "na",
+  peIntensity: 75,
+  peVoltage: 1.2,
+  dsLambda: 532,
+  dsSlitWidth: 8,
+  dsSlitSep: 44,
+  dsScreenDist: 1.4,
+  dsQuantum: false,
+  dsWhichWay: false,
+  dsWhite: false,
+};
+
 const PRESET_ICONS = {
   rainbow42: <Rainbow className="w-3.5 h-3.5" />,
   newton_prism: <Triangle className="w-3.5 h-3.5" />,
@@ -41,11 +61,20 @@ const PRESET_ICONS = {
   concave_focus: <Flame className="w-3.5 h-3.5" />,
 };
 
+const PAGE_TITLES = {
+  optics: "Optics",
+  blackbody: "Blackbody Radiation",
+  photoelectric: "Photoelectric Effect",
+  double_slit: "Double Slit Experiment",
+};
+
 export default function App() {
   const canvasRef = useRef(null);
   const telemetrySubscribersRef = useRef(new Set());
 
-  const [simState, setSimState] = useState(INITIAL_STATE);
+  const [page, setPage] = useState("home"); // "home" | "optics" | "blackbody" | "photoelectric" | "double_slit"
+  const [simState, setSimState] = useState(INITIAL_OPTICS_STATE);
+  const [labParams, setLabParams] = useState(INITIAL_LAB_PARAMS);
   const [activePresetId, setActivePresetId] = useState("convex_focus");
   const [panelOpen, setPanelOpen] = useState(true);
 
@@ -54,13 +83,17 @@ export default function App() {
     return () => telemetrySubscribersRef.current.delete(fn);
   }, []);
 
-  const emitTelemetry = useCallback((trace) => {
-    telemetrySubscribersRef.current.forEach((fn) => fn(trace));
+  const emitTelemetry = useCallback((items) => {
+    telemetrySubscribersRef.current.forEach((fn) => fn(items));
   }, []);
 
-  const handleUpdate = useCallback((patch) => {
+  const handleUpdateOptics = useCallback((patch) => {
     setActivePresetId("custom");
     setSimState((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const handleUpdateLab = useCallback((patch) => {
+    setLabParams((prev) => ({ ...prev, ...patch }));
   }, []);
 
   const handleExperimentTab = useCallback((id) => {
@@ -81,19 +114,24 @@ export default function App() {
   }, []);
 
   const handleReset = useCallback(() => {
-    setActivePresetId("convex_focus");
-    setSimState(INITIAL_STATE);
-  }, []);
+    if (page === "optics") {
+      setActivePresetId("convex_focus");
+      setSimState(INITIAL_OPTICS_STATE);
+    } else {
+      setLabParams(INITIAL_LAB_PARAMS);
+    }
+  }, [page]);
 
   const handleExportPNG = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    const name = page === "optics" ? simState.instrument : page;
     const url = canvas.toDataURL("image/png");
     const a = document.createElement("a");
     a.href = url;
-    a.download = `luminalab-${simState.instrument}.png`;
+    a.download = `luminalab-${name}.png`;
     a.click();
-  }, [simState.instrument]);
+  }, [page, simState.instrument]);
 
   const experimentTabItems = useMemo(() => {
     const items = PRESETS.map((p) => ({
@@ -111,28 +149,56 @@ export default function App() {
     return items;
   }, [activePresetId]);
 
+  if (page === "home") {
+    return <HomePage onNavigate={(target) => setPage(target)} />;
+  }
+
   return (
     <div className="relative w-full h-[100dvh] bg-black overflow-hidden">
       <div className="absolute inset-0">
-        <OpticalCanvas
-          canvasRef={canvasRef}
-          simState={simState}
-          onUpdateState={handleUpdate}
-          onEmitTelemetry={emitTelemetry}
-        />
+        {page === "optics" ? (
+          <OpticalCanvas
+            canvasRef={canvasRef}
+            simState={simState}
+            onUpdateState={handleUpdateOptics}
+            onEmitTelemetry={emitTelemetry}
+          />
+        ) : (
+          <PhysicsLabCanvas
+            canvasRef={canvasRef}
+            activePage={page}
+            params={labParams}
+            onEmitTelemetry={emitTelemetry}
+          />
+        )}
       </div>
 
       {/* Floating Top Bar */}
       <header className="pointer-events-none fixed top-0 inset-x-0 z-20 p-3 sm:p-4 flex flex-col gap-2">
         <div className="flex items-start justify-between gap-2">
-          <Glass
-            style={{ "--lg-glass-bend": 0.72, "--lg-glass-dispersion": 0 }}
-            className="pointer-events-auto rounded-2xl px-5 py-2.5 bg-[#355192]/22 flex items-center"
-          >
-            <span className="font-cinzel text-base sm:text-lg font-bold tracking-wide text-[#058aff]">
-              LuminaLab - Light simulation
-            </span>
-          </Glass>
+          <div className="flex items-center gap-2">
+            {/* Liquid Glass Home Icon Button inside every concept */}
+            <div
+              style={{ "--lg-glass-bend": 0.78, "--lg-glass-dispersion": 0.15 }}
+              className="pointer-events-auto"
+            >
+              <Button
+                variant="glass"
+                icon={<Home className="w-4 h-4" />}
+                aria-label="Home"
+                onClick={() => setPage("home")}
+              />
+            </div>
+
+            <Glass
+              style={{ "--lg-glass-bend": 0.72, "--lg-glass-dispersion": 0 }}
+              className="pointer-events-auto rounded-2xl px-4 py-2 bg-[#355192]/22 flex items-center gap-2.5"
+            >
+              <span className="font-cinzel text-sm sm:text-base font-bold tracking-wide text-[#058aff]">
+                LuminaLab - {PAGE_TITLES[page]}
+              </span>
+            </Glass>
+          </div>
 
           <div className="pointer-events-auto flex items-center gap-1.5 scale-[0.84] origin-top-right">
             <Button
@@ -162,40 +228,50 @@ export default function App() {
           </div>
         </div>
 
-        {/* Experiments using standalone Glisse TabBar */}
-        <div
-          style={{ "--lg-glass-bend": 0.72, "--lg-glass-dispersion": 0 }}
-          className="pointer-events-auto max-w-[96vw] overflow-x-auto no-scrollbar py-0.5"
-        >
-          <div className="w-fit">
-            <TabBar
-              aria-label="Experiments"
-              items={experimentTabItems}
-              value={activePresetId}
-              onValueChange={handleExperimentTab}
-            />
+        {/* Experiments TabBar (Optics mode) */}
+        {page === "optics" && (
+          <div
+            style={{ "--lg-glass-bend": 0.72, "--lg-glass-dispersion": 0 }}
+            className="pointer-events-auto max-w-[96vw] overflow-x-auto no-scrollbar py-0.5"
+          >
+            <div className="w-fit">
+              <TabBar
+                aria-label="Experiments"
+                items={experimentTabItems}
+                value={activePresetId}
+                onValueChange={handleExperimentTab}
+              />
+            </div>
           </div>
-        </div>
+        )}
       </header>
 
       {/* Right Floating Control Panel */}
       {panelOpen && (
         <aside className="pointer-events-none fixed right-3 left-3 sm:left-auto sm:right-4 top-[132px] sm:top-[128px] z-20 flex justify-end">
-          <ControlPanel
-            instrument={simState.instrument}
-            source={simState.source}
-            parallelBeam={simState.parallelBeam}
-            material={simState.material}
-            size={simState.size}
-            beamAngle={simState.beamAngle}
-            instAngle={simState.instAngle}
-            curvature={simState.curvature}
-            showNormals={simState.showNormals}
-            showVirtualRays={simState.showVirtualRays}
-            showPartialReflections={simState.showPartialReflections}
-            scatteringEnabled={simState.scatteringEnabled}
-            onUpdate={handleUpdate}
-          />
+          {page === "optics" ? (
+            <ControlPanel
+              instrument={simState.instrument}
+              source={simState.source}
+              parallelBeam={simState.parallelBeam}
+              material={simState.material}
+              size={simState.size}
+              beamAngle={simState.beamAngle}
+              instAngle={simState.instAngle}
+              curvature={simState.curvature}
+              showNormals={simState.showNormals}
+              showVirtualRays={simState.showVirtualRays}
+              showPartialReflections={simState.showPartialReflections}
+              scatteringEnabled={simState.scatteringEnabled}
+              onUpdate={handleUpdateOptics}
+            />
+          ) : (
+            <PhysicsLabControls
+              activePage={page}
+              params={labParams}
+              onUpdate={handleUpdateLab}
+            />
+          )}
         </aside>
       )}
 
@@ -204,10 +280,12 @@ export default function App() {
         <TelemetryHUD subscribe={subscribeTelemetry} />
       </div>
 
-      {/* Bottom-Center Glisse Instrument Dock */}
-      <footer className="pointer-events-none fixed bottom-3 sm:bottom-5 inset-x-0 z-20 flex justify-center px-3">
-        <InstrumentDock instrument={simState.instrument} onChange={handleInstrumentChange} />
-      </footer>
+      {/* Bottom-Center Glisse Instrument Dock (Optics mode) */}
+      {page === "optics" && (
+        <footer className="pointer-events-none fixed bottom-3 sm:bottom-5 inset-x-0 z-20 flex justify-center px-3">
+          <InstrumentDock instrument={simState.instrument} onChange={handleInstrumentChange} />
+        </footer>
+      )}
     </div>
   );
 }

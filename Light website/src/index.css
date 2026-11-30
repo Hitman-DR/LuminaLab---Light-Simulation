@@ -30,6 +30,11 @@ body,
   color: #058aff;
 }
 
+.font-cinzel-hero {
+  font-family: var(--font-cinzel);
+  color: #3b82f6;
+}
+
 .font-numbers {
   font-family: var(--font-numbers);
   font-variant-numeric: tabular-nums;
@@ -45,4 +50,25 @@ body,
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+@keyframes luminalab-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: luminalab-marquee 28s linear infinite;
+  will-change: transform;
+}
+
+.marquee-mask {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%);
 }

@@ -1,4 +1,3 @@
-# Stage 1: Build Vite + React + Glisse + Tailwind frontend
 FROM node:22-alpine AS frontend
 WORKDIR /app
 COPY package*.json ./
@@ -6,7 +5,6 @@ RUN npm install
 COPY . .
 RUN npm run build
 
-# Stage 2: Production Flask + Gunicorn server
 FROM python:3.12-slim
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \

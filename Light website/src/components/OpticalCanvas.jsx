@@ -312,7 +312,34 @@ export default function OpticalCanvas({ canvasRef, simState, onUpdateState, onEm
       const now = performance.now();
       if (now - lastTelemetryTimeRef.current > 28) {
         lastTelemetryTimeRef.current = now;
-        onEmitTelemetry(trace);
+        const p = trace.primaryTelemetry;
+        const f = trace.focalLength;
+        const items = [
+          { label: "θi", value: p ? `${p.thetaI.toFixed(1)}°` : "—", accent: "white" },
+          {
+            label: p?.tir ? "TIR" : p?.thetaT !== null && p ? "θt" : "θr",
+            value: !p
+              ? "—"
+              : p.tir
+                ? `${p.thetaR.toFixed(1)}° (100% R)`
+                : p.thetaT !== null
+                  ? `${p.thetaT.toFixed(1)}°`
+                  : `${p.thetaR.toFixed(1)}°`,
+            accent: p?.tir ? "emerald" : "white",
+          },
+          {
+            label: "R/T",
+            value: p ? `${(p.reflectance * 100).toFixed(1)}% / ${(p.transmittance * 100).toFixed(1)}%` : "—",
+            accent: "white",
+          },
+        ];
+        if (p?.criticalAngle !== null && p?.criticalAngle !== undefined) {
+          items.push({ label: "θc", value: `${p.criticalAngle.toFixed(1)}°`, accent: "emerald" });
+        }
+        if (f !== null && Number.isFinite(f)) {
+          items.push({ label: "f", value: `${(f / 100).toFixed(2)} u`, accent: "emerald", divider: true });
+        }
+        onEmitTelemetry(items);
       }
 
       const cacheKey = `${pw}x${ph}|${simState.instrument}|${simState.size}|${simState.curvature}|${simState.instAngle}|${simState.material}`;
