@@ -275,9 +275,9 @@ export default function App() {
         </aside>
       )}
 
-      {/* Bottom-Left Shifted Telemetry Bar */}
+      {/* Bottom-Left Shifted Telemetry Bar (larger in Blackbody, Photoelectric, Double Slit) */}
       <div className="pointer-events-none fixed bottom-[86px] left-3 xl:bottom-5 xl:left-4 z-20 max-w-[calc(100vw-24px)]">
-        <TelemetryHUD subscribe={subscribeTelemetry} />
+        <TelemetryHUD subscribe={subscribeTelemetry} large={page !== "optics"} />
       </div>
 
       {/* Bottom-Center Glisse Instrument Dock (Optics mode) */}

@@ -36,11 +36,10 @@ export default function HomePage({ onNavigate }) {
 
       {/* Foreground Content */}
       <main className="relative z-10 w-full max-w-6xl mx-auto px-6 sm:px-10 flex flex-col gap-10">
-        {/* Left: Big, Large Bold Cinzel Title in #3b82f6 */}
-        <div className="max-w-3xl text-left">
-          <h1 className="font-cinzel-hero font-extrabold text-[#3b82f6] text-4xl sm:text-5xl lg:text-6xl leading-[1.12] tracking-wide drop-shadow-[0_6px_28px_rgba(59,130,246,0.32)]">
-            LuminaLab
-            <span className="block sm:inline"> - Light simulation</span>
+        {/* Left: Big, Single-Line Bold Cinzel Title in #3b82f6 */}
+        <div className="w-full text-left">
+          <h1 className="font-cinzel-hero font-extrabold text-[#3b82f6] text-[clamp(1.55rem,4.2vw,3.75rem)] sm:whitespace-nowrap leading-none tracking-wide drop-shadow-[0_6px_28px_rgba(59,130,246,0.32)]">
+            LuminaLab - Light simulation
           </h1>
         </div>
 

@@ -11,7 +11,7 @@ const PhysicsLabControls = memo(function PhysicsLabControls({ activePage, params
   return (
     <div
       style={{ "--lg-glass-bend": 0.45, "--lg-glass-dispersion": 0, transform: "translateZ(0)" }}
-      className="pointer-events-auto w-full sm:w-[328px] rounded-3xl p-4 bg-[#070f1e]/68 backdrop-blur-md border border-white/10 shadow-[0_18px_50px_rgba(0,0,0,0.7)] text-white space-y-3.5 max-h-[calc(100dvh-180px)] overflow-y-auto no-scrollbar"
+      className="pointer-events-auto w-full sm:w-[356px] rounded-3xl p-4 bg-[#070f1e]/68 backdrop-blur-md border border-white/10 shadow-[0_18px_50px_rgba(0,0,0,0.7)] text-white space-y-3.5 max-h-[calc(100dvh-180px)] overflow-y-auto no-scrollbar"
     >
       {activePage === "blackbody" && (
         <>
@@ -51,12 +51,14 @@ const PhysicsLabControls = memo(function PhysicsLabControls({ activePage, params
                 {PHOTO_METALS[params.peMetal]?.label}
               </span>
             </div>
-            <SegmentedControl
-              aria-label="Cathode Metal"
-              items={METAL_ITEMS}
-              value={params.peMetal}
-              onValueChange={(v) => onUpdate({ peMetal: v })}
-            />
+            <div className="w-full overflow-x-auto no-scrollbar">
+              <SegmentedControl
+                aria-label="Cathode Metal"
+                items={METAL_ITEMS}
+                value={params.peMetal}
+                onValueChange={(v) => onUpdate({ peMetal: v })}
+              />
+            </div>
           </div>
 
           <div className="space-y-1">
