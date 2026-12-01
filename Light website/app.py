@@ -39,7 +39,7 @@ ALLOWED_INSTRUMENTS = {
     "water_droplet",
 }
 ALLOWED_SOURCES = {"laser_red", "laser_green", "sunlight"}
-ALLOWED_MATERIALS = {"water", "diamond"}
+ALLOWED_MATERIALS = {"glass", "water", "diamond"}
 
 
 def rate_limit(fn):
@@ -127,7 +127,7 @@ def validate_experiment():
 
     instrument = data.get("instrument")
     source = data.get("source")
-    material = data.get("material", "water")
+    material = data.get("material", "glass")
     if instrument not in ALLOWED_INSTRUMENTS or source not in ALLOWED_SOURCES or material not in ALLOWED_MATERIALS:
         return jsonify({"error": "Invalid optical parameter"}), 422
 

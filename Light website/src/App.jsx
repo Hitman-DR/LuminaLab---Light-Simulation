@@ -28,11 +28,11 @@ const INITIAL_OPTICS_STATE = {
   instrument: "convex_lens",
   source: "laser_green",
   parallelBeam: true,
-  material: "water",
+  material: "glass",
   size: 1.1,
   instAngle: 0,
   beamAngle: 0,
-  curvature: 1.25,
+  curvature: 1.05,
   sourceOffset: { x: -330, y: 0 },
   showNormals: true,
   showVirtualRays: true,
@@ -114,7 +114,12 @@ export default function App() {
     setSimState((prev) => ({
       ...prev,
       instrument,
-      material: instrument === "water_droplet" ? "water" : prev.material,
+      material:
+        instrument === "water_droplet"
+          ? "water"
+          : prev.material === "water"
+            ? "glass"
+            : prev.material,
     }));
   }, []);
 
@@ -310,7 +315,7 @@ export default function App() {
         </footer>
       )}
 
-      {/* Bottom-Right Glisse Liquid Glass Quiz Trigger Button (Graduation Hat) */}
+      {/* Bottom-Right Glisse Liquid Glass Quiz Trigger Button */}
       <div
         style={{ "--lg-glass-bend": 0.78, "--lg-glass-dispersion": 0.15 }}
         className="pointer-events-auto fixed bottom-[86px] right-3 xl:bottom-5 xl:right-4 z-30"
@@ -325,7 +330,7 @@ export default function App() {
         </Button>
       </div>
 
-      {/* Full-Screen Liquid Glass Quiz Window */}
+      {/* Smooth CSS Frosted Blur Full-Screen Quiz Window */}
       <QuizPanel
         topic={page}
         isOpen={quizOpen}

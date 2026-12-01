@@ -1,6 +1,22 @@
 export const N_AIR = 1.000293;
 
 export const MATERIALS = {
+  glass: {
+    id: "glass",
+    label: "Glass",
+    nD: 1.5168,
+    abbe: 64.17,
+    // Schott N-BK7 optical glass Sellmeier dispersion
+    getIndex(lambdaNm) {
+      const um2 = (lambdaNm / 1000) ** 2;
+      const n2 =
+        1 +
+        (1.03961212 * um2) / (um2 - 0.00600069867) +
+        (0.231792344 * um2) / (um2 - 0.0200179144) +
+        (1.01046945 * um2) / (um2 - 103.560653);
+      return Math.sqrt(Math.max(1, n2));
+    },
+  },
   water: {
     id: "water",
     label: "Water",

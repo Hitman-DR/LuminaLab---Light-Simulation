@@ -84,7 +84,7 @@ export const QUIZ_POOLS = {
       explain: "Above the critical angle θc, light cannot refract out into air and reflects 100% internally.",
     },
     {
-      q: "Switching a Convex Lens medium from Water (n = 1.333) to Diamond (n = 2.417) makes the focal point F₂:",
+      q: "Switching a Convex Lens medium from Glass (n = 1.517) to Diamond (n = 2.417) makes the focal point F₂:",
       options: [
         "Move much closer to the lens (shorter focal length)",
         "Move infinitely far away",

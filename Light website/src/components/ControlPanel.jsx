@@ -5,7 +5,7 @@ import { LIGHT_SOURCES } from "../physics/presets.js";
 
 const SOURCE_ITEMS = LIGHT_SOURCES.map((s) => ({ value: s.id, label: s.label }));
 const MAT_ITEMS = [
-  { value: "water", label: "Water" },
+  { value: "glass", label: "Glass" },
   { value: "diamond", label: "Diamond" },
 ];
 
@@ -35,7 +35,7 @@ const ControlPanel = memo(function ControlPanel({
     instrument === "concave_mirror" ||
     instrument === "convex_mirror";
 
-  const activeMat = isWaterOnly ? MATERIALS.water : MATERIALS[material] || MATERIALS.water;
+  const activeMat = isWaterOnly ? MATERIALS.water : MATERIALS[material] || MATERIALS.glass;
 
   return (
     <div

@@ -1,5 +1,4 @@
 import React, { memo, useEffect, useState } from "react";
-import { Glass } from "glisse";
 import { Award, CheckCircle2, GraduationCap, Minus, RotateCcw, XCircle } from "lucide-react";
 import { getScoreRemark, pickRandomQuizQuestions } from "../physics/quizQuestions.js";
 
@@ -56,15 +55,16 @@ const QuizPanel = memo(function QuizPanel({ topic, isOpen, onMinimize, onFinishQ
       aria-hidden={!isOpen}
       style={{
         willChange: "transform, opacity",
-        transform: isOpen ? "translate3d(0, 0, 0) scale(1)" : "translate3d(20px, 20px, 0) scale(0.94)",
+        transform: isOpen ? "translate3d(0, 0, 0) scale(1)" : "translate3d(18px, 18px, 0) scale(0.95)",
       }}
-      className={`fixed inset-0 z-40 p-3 sm:p-6 md:p-8 flex items-center justify-center origin-bottom-right bg-black/72 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+      className={`fixed inset-0 z-40 p-3 sm:p-6 md:p-8 flex items-center justify-center origin-bottom-right bg-black/60 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
         isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
       }`}
     >
-      <Glass
-        style={{ "--lg-glass-bend": 0.55, "--lg-glass-dispersion": 0, "--lg-blur": "0px" }}
-        className="w-full h-full rounded-3xl p-5 sm:p-8 md:p-10 bg-[#071124]/82 border border-white/15 shadow-[0_24px_80px_rgba(0,0,0,0.85)] text-white flex flex-col justify-between overflow-y-auto no-scrollbar"
+      <div
+        className={`w-full h-full rounded-3xl p-5 sm:p-8 md:p-10 bg-[#071124]/76 ${
+          isOpen ? "backdrop-blur-lg" : ""
+        } border border-white/15 shadow-[0_24px_80px_rgba(0,0,0,0.85)] text-white flex flex-col justify-between overflow-y-auto no-scrollbar`}
       >
         {/* Top Window Header */}
         <div className="flex items-center justify-between gap-4 pb-4 border-b border-white/10">
@@ -217,7 +217,7 @@ const QuizPanel = memo(function QuizPanel({ topic, isOpen, onMinimize, onFinishQ
           <span>3 random visual questions drawn from 10-question pool</span>
           <span>Click Minimise anytime to inspect the live simulation</span>
         </div>
-      </Glass>
+      </div>
     </div>
   );
 });

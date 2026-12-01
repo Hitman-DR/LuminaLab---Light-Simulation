@@ -84,7 +84,7 @@ export function intersectInstrumentLocal(
   instrument,
   size,
   curvatureParam = 1.0,
-  materialId = "water"
+  materialId = "glass"
 ) {
   const hits = [];
 
@@ -283,7 +283,7 @@ export function traceOpticalBench({
 }) {
   const instRad = (instAngleDeg * Math.PI) / 180;
   const effectiveMatId = instrument === "water_droplet" ? "water" : materialId;
-  const mat = MATERIALS[effectiveMatId] || MATERIALS.water;
+  const mat = MATERIALS[effectiveMatId] || MATERIALS.glass;
 
   const queue = buildInitialRays(sourceType, sourcePos, beamAngleDeg, parallelBeam, instrument);
   const segments = [];
