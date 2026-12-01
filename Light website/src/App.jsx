@@ -4,6 +4,7 @@ import {
   Camera,
   Flame,
   Focus,
+  GraduationCap,
   Home,
   Rainbow,
   RotateCcw,
@@ -19,6 +20,7 @@ import InstrumentDock from "./components/InstrumentDock.jsx";
 import ControlPanel from "./components/ControlPanel.jsx";
 import PhysicsLabControls from "./components/PhysicsLabControls.jsx";
 import TelemetryHUD from "./components/TelemetryHUD.jsx";
+import QuizModal from "./components/QuizModal.jsx";
 import { PRESETS } from "./physics/presets.js";
 
 const INITIAL_OPTICS_STATE = {
@@ -40,7 +42,7 @@ const INITIAL_OPTICS_STATE = {
 const INITIAL_LAB_PARAMS = {
   bbTemp: 5800,
   bbShowClassical: true,
-  peLambda: 190,
+  peLambda: 240,
   peMetal: "cs",
   peIntensity: 75,
   peVoltage: 0.0,
@@ -77,6 +79,7 @@ export default function App() {
   const [labParams, setLabParams] = useState(INITIAL_LAB_PARAMS);
   const [activePresetId, setActivePresetId] = useState("convex_focus");
   const [panelOpen, setPanelOpen] = useState(true);
+  const [quizOpen, setQuizOpen] = useState(false);
 
   const subscribeTelemetry = useCallback((fn) => {
     telemetrySubscribersRef.current.add(fn);
@@ -149,8 +152,36 @@ export default function App() {
     return items;
   }, [activePresetId]);
 
+  const quizFloatingButton = (
+    <div
+      style={{ "--lg-glass-bend": 0.85, "--lg-glass-dispersion": 0.3 }}
+      className="pointer-events-auto fixed bottom-[86px] right-3 xl:bottom-5 xl:right-4 z-30"
+    >
+      <Button
+        variant="glass"
+        icon={<GraduationCap className="w-4 h-4" />}
+        aria-label="Open Physics Quiz"
+        onClick={() => setQuizOpen(true)}
+      />
+    </div>
+  );
+
   if (page === "home") {
-    return <HomePage onNavigate={(target) => setPage(target)} />;
+    return (
+      <>
+        <HomePage onNavigate={(target) => setPage(target)} />
+        {quizFloatingButton}
+        {quizOpen && (
+          <QuizModal
+            onClose={() => setQuizOpen(false)}
+            onGoHome={() => {
+              setQuizOpen(false);
+              setPage("home");
+            }}
+          />
+        )}
+      </>
+    );
   }
 
   return (
@@ -285,6 +316,20 @@ export default function App() {
         <footer className="pointer-events-none fixed bottom-3 sm:bottom-5 inset-x-0 z-20 flex justify-center px-3">
           <InstrumentDock instrument={simState.instrument} onChange={handleInstrumentChange} />
         </footer>
+      )}
+
+      {/* Bottom-Right Liquid Glass Mini Quiz Icon Button */}
+      {quizFloatingButton}
+
+      {/* Full-Screen Animated Quiz Modal */}
+      {quizOpen && (
+        <QuizModal
+          onClose={() => setQuizOpen(false)}
+          onGoHome={() => {
+            setQuizOpen(false);
+            setPage("home");
+          }}
+        />
       )}
     </div>
   );
