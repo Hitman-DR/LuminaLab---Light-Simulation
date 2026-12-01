@@ -1,6 +1,6 @@
 import React, { memo, useEffect, useState } from "react";
 import { Glass } from "glisse";
-import { Award, CheckCircle2, Minus, RotateCcw, Sparkles, XCircle } from "lucide-react";
+import { Award, CheckCircle2, GraduationCap, Minus, RotateCcw, XCircle } from "lucide-react";
 import { getScoreRemark, pickRandomQuizQuestions } from "../physics/quizQuestions.js";
 
 const TOPIC_NAMES = {
@@ -55,23 +55,21 @@ const QuizPanel = memo(function QuizPanel({ topic, isOpen, onMinimize, onFinishQ
     <div
       aria-hidden={!isOpen}
       style={{
-        contain: "layout style paint",
-        transform: isOpen ? "translate3d(0, 0, 0) scale(1)" : "translate3d(24px, 24px, 0) scale(0.88)",
+        willChange: "transform, opacity",
+        transform: isOpen ? "translate3d(0, 0, 0) scale(1)" : "translate3d(20px, 20px, 0) scale(0.94)",
       }}
-      className={`fixed inset-0 z-40 p-3 sm:p-6 md:p-8 flex items-center justify-center origin-bottom-right transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        isOpen
-          ? "opacity-100 pointer-events-auto bg-black/55 backdrop-blur-sm"
-          : "opacity-0 pointer-events-none bg-transparent"
+      className={`fixed inset-0 z-40 p-3 sm:p-6 md:p-8 flex items-center justify-center origin-bottom-right bg-black/72 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
       }`}
     >
       <Glass
-        style={{ "--lg-glass-bend": 0.65, "--lg-glass-dispersion": 0 }}
-        className="w-full h-full rounded-3xl p-5 sm:p-8 md:p-10 bg-[#060f20]/72 border border-white/15 shadow-[0_24px_80px_rgba(0,0,0,0.85)] text-white flex flex-col justify-between overflow-y-auto no-scrollbar"
+        style={{ "--lg-glass-bend": 0.55, "--lg-glass-dispersion": 0, "--lg-blur": "0px" }}
+        className="w-full h-full rounded-3xl p-5 sm:p-8 md:p-10 bg-[#071124]/82 border border-white/15 shadow-[0_24px_80px_rgba(0,0,0,0.85)] text-white flex flex-col justify-between overflow-y-auto no-scrollbar"
       >
         {/* Top Window Header */}
         <div className="flex items-center justify-between gap-4 pb-4 border-b border-white/10">
           <div className="flex items-center gap-3">
-            <Sparkles className="w-5 h-5 text-[#058aff]" />
+            <GraduationCap className="w-5 h-5 text-[#058aff]" />
             <span className="font-cinzel text-sm sm:text-lg font-bold uppercase tracking-wider text-[#058aff]">
               LuminaLab — {TOPIC_NAMES[topic]} Quiz
             </span>
@@ -83,7 +81,7 @@ const QuizPanel = memo(function QuizPanel({ topic, isOpen, onMinimize, onFinishQ
                 {questions.map((_, i) => (
                   <span
                     key={i}
-                    className={`h-2 rounded-full transition-all duration-300 ${
+                    className={`h-2 rounded-full transition-all duration-200 ${
                       i === currentIdx
                         ? "w-7 bg-[#058aff]"
                         : i < currentIdx
@@ -177,7 +175,6 @@ const QuizPanel = memo(function QuizPanel({ topic, isOpen, onMinimize, onFinishQ
             )}
           </div>
         ) : (
-          /* Result & Remark View */
           <div className="my-auto py-8 w-full max-w-xl mx-auto space-y-5 text-center">
             <div className="w-20 h-20 rounded-3xl mx-auto flex items-center justify-center bg-white/10 border border-white/15">
               <Award className="w-10 h-10" style={{ color: remark.accent }} />
@@ -216,7 +213,6 @@ const QuizPanel = memo(function QuizPanel({ topic, isOpen, onMinimize, onFinishQ
           </div>
         )}
 
-        {/* Footer Hint */}
         <div className="pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-white/50">
           <span>3 random visual questions drawn from 10-question pool</span>
           <span>Click Minimise anytime to inspect the live simulation</span>

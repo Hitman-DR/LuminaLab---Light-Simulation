@@ -35,7 +35,7 @@ function drawLabGrid(ctx, w, h) {
   ctx.stroke();
 }
 
-export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmitTelemetry }) {
+export default function PhysicsLabCanvas({ canvasRef, activePage, params, paused = false, onEmitTelemetry }) {
   const timeRef = useRef(0);
   const electronsRef = useRef([]);
   const photonHitsRef = useRef([]);
@@ -55,7 +55,7 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
     let lastTs = performance.now();
 
     const frame = (ts) => {
-      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      const dt = paused ? 0 : Math.min(0.05, (ts - lastTs) / 1000);
       lastTs = ts;
       timeRef.current += dt;
       const t = timeRef.current;
@@ -205,7 +205,7 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
       }
 
       // ================================================================
-      // 2. PHOTOELECTRIC EFFECT (Cs > Na > Zn > Cu YIELD & SPEED)
+      // 2. PHOTOELECTRIC EFFECT
       // ================================================================
       else if (activePage === "photoelectric") {
         const { peLambda, peMetal, peIntensity, peVoltage } = params;
@@ -294,36 +294,39 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
         }
         ctx.restore();
 
-        // Electron stream density & speed strictly follow Cs > Na > Zn > Cu
         const alpha = 225;
-        const spawnProb = Math.min(0.92, (res.iSat / 5.2) * 0.9);
-        const maxActive = Math.max(4, Math.round((res.iSat / 5.2) * 72));
-        if (res.emits && Math.random() < spawnProb && electronsRef.current.length < maxActive) {
-          const kEv = res.kMaxEv * (0.45 + 0.55 * Math.random());
-          electronsRef.current.push({
-            x: cathodeX + 4,
-            y: cy + (Math.random() - 0.5) * (plateH * 0.78),
-            vx: alpha * Math.sqrt(kEv),
-            vy: (Math.random() - 0.5) * 12,
-          });
+        if (!paused) {
+          const spawnProb = Math.min(0.92, (res.iSat / 5.2) * 0.9);
+          const maxActive = Math.max(4, Math.round((res.iSat / 5.2) * 72));
+          if (res.emits && Math.random() < spawnProb && electronsRef.current.length < maxActive) {
+            const kEv = res.kMaxEv * (0.45 + 0.55 * Math.random());
+            electronsRef.current.push({
+              x: cathodeX + 4,
+              y: cy + (Math.random() - 0.5) * (plateH * 0.78),
+              vx: alpha * Math.sqrt(kEv),
+              vy: (Math.random() - 0.5) * 12,
+            });
+          }
+
+          const ax = (alpha * alpha * peVoltage) / (2 * gapPx);
+          const nextElectrons = [];
+          for (const e of electronsRef.current) {
+            e.vx += ax * dt;
+            e.x += e.vx * dt;
+            e.y += e.vy * dt;
+            if (e.x >= cathodeX && e.x <= anodeX && e.y > tubeY + 14 && e.y < tubeY + tubeH - 14) {
+              nextElectrons.push(e);
+            }
+          }
+          electronsRef.current = nextElectrons;
         }
 
-        const ax = (alpha * alpha * peVoltage) / (2 * gapPx);
-        const nextElectrons = [];
         ctx.fillStyle = "#2FBC61";
         for (const e of electronsRef.current) {
-          e.vx += ax * dt;
-          e.x += e.vx * dt;
-          e.y += e.vy * dt;
-
-          if (e.x >= cathodeX && e.x <= anodeX && e.y > tubeY + 14 && e.y < tubeY + tubeH - 14) {
-            ctx.beginPath();
-            ctx.arc(e.x, e.y, 4.4, 0, Math.PI * 2);
-            ctx.fill();
-            nextElectrons.push(e);
-          }
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, 4.4, 0, Math.PI * 2);
+          ctx.fill();
         }
-        electronsRef.current = nextElectrons;
 
         ctx.font = "700 12px 'Google Sans', sans-serif";
         ctx.fillStyle = "#058aff";
@@ -455,18 +458,20 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
         ctx.restore();
 
         if (dsQuantum) {
-          for (let k = 0; k < 8 && photonHitsRef.current.length < 2400; k++) {
-            const frac = Math.random() * 2 - 1;
-            const yMm = frac * screenMaxMm;
-            const sinTheta = yMm / Math.hypot(yMm, lMm);
-            const nm = dsWhite ? 420 + Math.random() * 250 : dsLambda;
-            const prob = doubleSlitIntensity(sinTheta, nm, dsSlitWidth, dsSlitSep, dsWhichWay);
-            if (Math.random() < prob) {
-              photonHitsRef.current.push({
-                x: screenX + (Math.random() - 0.5) * 22,
-                y: cy + frac * halfH,
-                color: wavelengthToRGB(nm),
-              });
+          if (!paused) {
+            for (let k = 0; k < 8 && photonHitsRef.current.length < 2400; k++) {
+              const frac = Math.random() * 2 - 1;
+              const yMm = frac * screenMaxMm;
+              const sinTheta = yMm / Math.hypot(yMm, lMm);
+              const nm = dsWhite ? 420 + Math.random() * 250 : dsLambda;
+              const prob = doubleSlitIntensity(sinTheta, nm, dsSlitWidth, dsSlitSep, dsWhichWay);
+              if (Math.random() < prob) {
+                photonHitsRef.current.push({
+                  x: screenX + (Math.random() - 0.5) * 22,
+                  y: cy + frac * halfH,
+                  color: wavelengthToRGB(nm),
+                });
+              }
             }
           }
           ctx.save();
@@ -554,12 +559,14 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, onEmit
         ]);
       }
 
-      rafId = requestAnimationFrame(frame);
+      if (!paused) {
+        rafId = requestAnimationFrame(frame);
+      }
     };
 
     rafId = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafId);
-  }, [canvasRef, activePage, params, onEmitTelemetry]);
+  }, [canvasRef, activePage, params, paused, onEmitTelemetry]);
 
   return <canvas ref={canvasRef} style={{ touchAction: "none" }} className="block w-full h-full" />;
 }

@@ -4,7 +4,7 @@ import {
   Camera,
   Flame,
   Focus,
-  HelpCircle,
+  GraduationCap,
   Home,
   Rainbow,
   RotateCcw,
@@ -190,6 +190,7 @@ export default function App() {
             canvasRef={canvasRef}
             activePage={page}
             params={labParams}
+            paused={quizOpen}
             onEmitTelemetry={emitTelemetry}
           />
         )}
@@ -268,7 +269,7 @@ export default function App() {
         )}
       </header>
 
-      {/* Right Floating Control Panel (never intersects bottom-right Quiz button) */}
+      {/* Right Floating Control Panel */}
       {panelOpen && (
         <aside className="pointer-events-none fixed right-3 left-3 sm:left-auto sm:right-4 top-[132px] sm:top-[128px] z-20 flex justify-end">
           {page === "optics" ? (
@@ -309,14 +310,14 @@ export default function App() {
         </footer>
       )}
 
-      {/* Bottom-Right Glisse Liquid Glass Quiz Trigger Button */}
+      {/* Bottom-Right Glisse Liquid Glass Quiz Trigger Button (Graduation Hat) */}
       <div
         style={{ "--lg-glass-bend": 0.78, "--lg-glass-dispersion": 0.15 }}
         className="pointer-events-auto fixed bottom-[86px] right-3 xl:bottom-5 xl:right-4 z-30"
       >
         <Button
           variant="glass"
-          icon={<HelpCircle className="w-4 h-4" />}
+          icon={<GraduationCap className="w-4 h-4" />}
           aria-label="Open Quiz"
           onClick={handleToggleQuiz}
         >
@@ -332,7 +333,7 @@ export default function App() {
         onFinishQuiz={handleFinishQuiz}
       />
 
-      {/* Intense Party Popper Confetti Overlay (sits above full-screen Quiz) */}
+      {/* Intense Party Popper Confetti Overlay */}
       <PartyPopperOverlay burstId={partyBurstId} />
     </div>
   );
