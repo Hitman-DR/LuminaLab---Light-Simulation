@@ -5,15 +5,30 @@ import { QUIZ_QUESTIONS } from "../physics/quizQuestions.js";
 
 const OPTION_LETTERS = ["A", "B", "C", "D"];
 
-export default function QuizModal({ onClose, onGoHome }) {
+const PAGE_TO_TOPIC = {
+  photoelectric: "Photoelectric Effect",
+  blackbody: "Blackbody Radiation",
+  optics: "Optics",
+  double_slit: "Double-Slit Experiment",
+};
+
+export default function QuizModal({ activePage = "home", onClose, onGoHome }) {
   const [closing, setClosing] = useState(false);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [selectedOption, setSelectedOption] = useState(null);
-  const [answers, setAnswers] = useState([]); // { topic, correct }
+  const [answers, setAnswers] = useState([]);
   const [finished, setFinished] = useState(false);
 
-  const total = QUIZ_QUESTIONS.length;
-  const q = QUIZ_QUESTIONS[currentIdx];
+  const scopedTopic = PAGE_TO_TOPIC[activePage] || null;
+
+  const questions = useMemo(() => {
+    if (!scopedTopic) return QUIZ_QUESTIONS;
+    const filtered = QUIZ_QUESTIONS.filter((item) => item.topic === scopedTopic);
+    return filtered.length > 0 ? filtered : QUIZ_QUESTIONS;
+  }, [scopedTopic]);
+
+  const total = questions.length;
+  const q = questions[currentIdx];
 
   const triggerClose = (afterFn) => {
     if (closing) return;
@@ -55,7 +70,7 @@ export default function QuizModal({ onClose, onGoHome }) {
 
   const topicBreakdown = useMemo(() => {
     const map = new Map();
-    for (const item of QUIZ_QUESTIONS) {
+    for (const item of questions) {
       if (!map.has(item.topic)) map.set(item.topic, { total: 0, correct: 0 });
       map.get(item.topic).total += 1;
     }
@@ -65,7 +80,7 @@ export default function QuizModal({ onClose, onGoHome }) {
       }
     }
     return Array.from(map.entries());
-  }, [answers]);
+  }, [questions, answers]);
 
   return (
     <div
@@ -82,11 +97,11 @@ export default function QuizModal({ onClose, onGoHome }) {
         <div className="flex items-center justify-between gap-4">
           <div className="flex flex-col gap-0.5">
             <span className="font-cinzel text-lg sm:text-2xl font-bold tracking-wide text-[#058aff]">
-              LuminaLab - Physics Quiz
+              {scopedTopic ? `LuminaLab - ${scopedTopic} Quiz` : "LuminaLab - Physics Quiz"}
             </span>
             {!finished && (
               <span className="font-numbers text-xs sm:text-sm text-white/60">
-                Question {String(currentIdx + 1).padStart(2, "0")} / {total}
+                Question {String(currentIdx + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
               </span>
             )}
           </div>
@@ -224,8 +239,12 @@ export default function QuizModal({ onClose, onGoHome }) {
                 </p>
               </div>
 
-              {/* Per-Topic Mastery Breakdown */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+              {/* Topic Mastery Breakdown */}
+              <div
+                className={`grid gap-3 text-left ${
+                  topicBreakdown.length === 1 ? "grid-cols-1 max-w-sm mx-auto" : "grid-cols-1 sm:grid-cols-2"
+                }`}
+              >
                 {topicBreakdown.map(([topic, stats]) => (
                   <Glass
                     key={topic}
@@ -240,7 +259,7 @@ export default function QuizModal({ onClose, onGoHome }) {
                 ))}
               </div>
 
-              {/* Finish Actions: Close and Home page (plus optional Retake) */}
+              {/* Finish Actions: Close and Home page */}
               <div
                 style={{ "--lg-glass-bend": 0.85, "--lg-glass-dispersion": 0.25 }}
                 className="pt-2 flex flex-wrap items-center justify-center gap-3"

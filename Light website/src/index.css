@@ -100,13 +100,13 @@ body,
 }
 
 .quiz-modal-enter {
-  transform-origin: calc(100% - 28px) calc(100% - 28px);
+  transform-origin: calc(100% - 48px) calc(100% - 28px);
   animation: quiz-expand-from-br 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   will-change: transform, opacity;
 }
 
 .quiz-modal-exit {
-  transform-origin: calc(100% - 28px) calc(100% - 28px);
+  transform-origin: calc(100% - 48px) calc(100% - 28px);
   animation: quiz-collapse-to-br 240ms cubic-bezier(0.4, 0, 1, 1) forwards;
   will-change: transform, opacity;
 }

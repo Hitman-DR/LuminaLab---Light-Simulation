@@ -162,7 +162,9 @@ export default function App() {
         icon={<GraduationCap className="w-4 h-4" />}
         aria-label="Open Physics Quiz"
         onClick={() => setQuizOpen(true)}
-      />
+      >
+        <span className="font-semibold text-xs sm:text-sm px-0.5">Quiz</span>
+      </Button>
     </div>
   );
 
@@ -173,6 +175,7 @@ export default function App() {
         {quizFloatingButton}
         {quizOpen && (
           <QuizModal
+            activePage={page}
             onClose={() => setQuizOpen(false)}
             onGoHome={() => {
               setQuizOpen(false);
@@ -318,12 +321,13 @@ export default function App() {
         </footer>
       )}
 
-      {/* Bottom-Right Liquid Glass Mini Quiz Icon Button */}
+      {/* Bottom-Right Liquid Glass Quiz Button */}
       {quizFloatingButton}
 
       {/* Full-Screen Animated Quiz Modal */}
       {quizOpen && (
         <QuizModal
+          activePage={page}
           onClose={() => setQuizOpen(false)}
           onGoHome={() => {
             setQuizOpen(false);
