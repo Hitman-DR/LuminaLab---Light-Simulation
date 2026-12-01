@@ -11,7 +11,7 @@ const COLORS = [
   "#FFFFFF",
 ];
 
-export default function PartyPopperOverlay({ burstId }) {
+export default function PartyPopperOverlay({ burstId, onComplete }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -31,13 +31,13 @@ export default function PartyPopperOverlay({ burstId }) {
 
     const particles = Array.from({ length: 260 }, (_, i) => {
       const originX = origins[i % origins.length] + (Math.random() - 0.5) * (w * 0.12);
-      const targetPeakFrac = 0.02 + Math.random() * 0.18; // Reaches top 2%–20% of viewport
+      const targetPeakFrac = 0.02 + Math.random() * 0.18;
       const riseHeight = h * (1 - targetPeakFrac);
       const vy = -Math.sqrt(2 * gUp * riseHeight);
       const vx = (Math.random() - 0.5) * 580 + (w * 0.5 - originX) * 0.24;
 
       return {
-        delay: i >= 150 ? 0.16 + Math.random() * 0.08 : 0, // Two-wave popper punch
+        delay: i >= 150 ? 0.16 + Math.random() * 0.08 : 0,
         x: originX,
         y: h + 12 + Math.random() * 24,
         vx,
@@ -51,7 +51,7 @@ export default function PartyPopperOverlay({ burstId }) {
         vTilt: 3.8 + Math.random() * 5,
         swayFreq: 1.7 + Math.random() * 2.4,
         swayAmp: 24 + Math.random() * 38,
-        terminalVy: 68 + Math.random() * 64, // Falls slowly after reaching top
+        terminalVy: 68 + Math.random() * 64,
         shape: i % 3,
       };
     });
@@ -121,12 +121,13 @@ export default function PartyPopperOverlay({ burstId }) {
         rafId = requestAnimationFrame(frame);
       } else {
         ctx.clearRect(0, 0, w, h);
+        onComplete?.();
       }
     };
 
     rafId = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafId);
-  }, [burstId]);
+  }, [burstId, onComplete]);
 
   if (!burstId) return null;
 

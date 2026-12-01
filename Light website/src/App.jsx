@@ -155,8 +155,13 @@ export default function App() {
     setPartyBurstId((id) => id + 1);
   }, []);
 
+  const handleClearBurst = useCallback(() => {
+    setPartyBurstId(0);
+  }, []);
+
   const handleNavigate = useCallback((target) => {
     setQuizOpen(false);
+    setPartyBurstId(0);
     setPage(target);
   }, []);
 
@@ -205,7 +210,6 @@ export default function App() {
       <header className="pointer-events-none fixed top-0 inset-x-0 z-20 p-3 sm:p-4 flex flex-col gap-2">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2">
-            {/* Liquid Glass Home Icon Button inside every concept */}
             <div
               style={{ "--lg-glass-bend": 0.78, "--lg-glass-dispersion": 0.15 }}
               className="pointer-events-auto"
@@ -256,7 +260,6 @@ export default function App() {
           </div>
         </div>
 
-        {/* Experiments TabBar (Optics mode) */}
         {page === "optics" && (
           <div
             style={{ "--lg-glass-bend": 0.72, "--lg-glass-dispersion": 0 }}
@@ -339,7 +342,7 @@ export default function App() {
       />
 
       {/* Intense Party Popper Confetti Overlay */}
-      <PartyPopperOverlay burstId={partyBurstId} />
+      <PartyPopperOverlay burstId={partyBurstId} onComplete={handleClearBurst} />
     </div>
   );
 }
