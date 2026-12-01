@@ -44,7 +44,7 @@ const ControlPanel = memo(function ControlPanel({
         "--lg-glass-dispersion": 0,
         transform: "translateZ(0)",
       }}
-      className="pointer-events-auto w-full sm:w-[328px] rounded-3xl p-4 bg-[#070f1e]/68 backdrop-blur-md border border-white/10 shadow-[0_18px_50px_rgba(0,0,0,0.7)] text-white space-y-3.5 max-h-[calc(100dvh-180px)] overflow-y-auto no-scrollbar"
+      className="pointer-events-auto w-full sm:w-[328px] rounded-3xl p-4 bg-[#070f1e]/68 backdrop-blur-md border border-white/10 shadow-[0_18px_50px_rgba(0,0,0,0.7)] text-white space-y-3.5 max-h-[calc(100dvh-265px)] xl:max-h-[calc(100dvh-210px)] overflow-y-auto no-scrollbar"
     >
       <div className="space-y-2">
         <div className="flex items-center justify-between">

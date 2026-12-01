@@ -139,23 +139,11 @@ export default function App() {
   }, [page, simState.instrument]);
 
   const handleToggleQuiz = useCallback(() => {
-    setQuizOpen((prev) => {
-      const next = !prev;
-      if (next && window.innerWidth < 768) {
-        setPanelOpen(false);
-      }
-      return next;
-    });
+    setQuizOpen((prev) => !prev);
   }, []);
 
   const handleTogglePanel = useCallback(() => {
-    setPanelOpen((prev) => {
-      const next = !prev;
-      if (next && window.innerWidth < 768) {
-        setQuizOpen(false);
-      }
-      return next;
-    });
+    setPanelOpen((prev) => !prev);
   }, []);
 
   const handleFinishQuiz = useCallback(() => {
@@ -234,16 +222,7 @@ export default function App() {
             </Glass>
           </div>
 
-          {/* Top-Right Action Row: Quiz lives cleanly beside Snapshot/Reset/Controls (never intersects ControlPanel) */}
           <div className="pointer-events-auto flex items-center gap-1.5 scale-[0.84] origin-top-right">
-            <Button
-              variant={quizOpen ? "tinted" : "glass"}
-              icon={<HelpCircle className="w-3.5 h-3.5" />}
-              aria-label="Toggle Quiz"
-              onClick={handleToggleQuiz}
-            >
-              <span className="text-xs font-bold">{quizOpen ? "Close Quiz" : "Quiz"}</span>
-            </Button>
             <Button
               variant="glass"
               icon={<Camera className="w-3.5 h-3.5" />}
@@ -289,15 +268,7 @@ export default function App() {
         )}
       </header>
 
-      {/* Smooth Liquid Glass Quiz Card (left-anchored so it never collides with ControlPanel) */}
-      <QuizPanel
-        topic={page}
-        isOpen={quizOpen}
-        onMinimize={() => setQuizOpen(false)}
-        onFinishQuiz={handleFinishQuiz}
-      />
-
-      {/* Right Floating Control Panel */}
+      {/* Right Floating Control Panel (never intersects bottom-right Quiz button) */}
       {panelOpen && (
         <aside className="pointer-events-none fixed right-3 left-3 sm:left-auto sm:right-4 top-[132px] sm:top-[128px] z-20 flex justify-end">
           {page === "optics" ? (
@@ -327,7 +298,7 @@ export default function App() {
       )}
 
       {/* Bottom-Left Shifted Telemetry Bar */}
-      <div className="pointer-events-none fixed bottom-[86px] left-3 xl:bottom-5 xl:left-4 z-20 max-w-[calc(100vw-24px)]">
+      <div className="pointer-events-none fixed bottom-[86px] left-3 xl:bottom-5 xl:left-4 z-20 max-w-[calc(100vw-130px)]">
         <TelemetryHUD subscribe={subscribeTelemetry} large={page !== "optics"} />
       </div>
 
@@ -338,7 +309,30 @@ export default function App() {
         </footer>
       )}
 
-      {/* Party Popper Confetti Celebration Overlay */}
+      {/* Bottom-Right Glisse Liquid Glass Quiz Trigger Button */}
+      <div
+        style={{ "--lg-glass-bend": 0.78, "--lg-glass-dispersion": 0.15 }}
+        className="pointer-events-auto fixed bottom-[86px] right-3 xl:bottom-5 xl:right-4 z-30"
+      >
+        <Button
+          variant="glass"
+          icon={<HelpCircle className="w-4 h-4" />}
+          aria-label="Open Quiz"
+          onClick={handleToggleQuiz}
+        >
+          <span className="font-bold text-xs sm:text-sm px-0.5">Quiz</span>
+        </Button>
+      </div>
+
+      {/* Full-Screen Liquid Glass Quiz Window */}
+      <QuizPanel
+        topic={page}
+        isOpen={quizOpen}
+        onMinimize={() => setQuizOpen(false)}
+        onFinishQuiz={handleFinishQuiz}
+      />
+
+      {/* Intense Party Popper Confetti Overlay (sits above full-screen Quiz) */}
       <PartyPopperOverlay burstId={partyBurstId} />
     </div>
   );

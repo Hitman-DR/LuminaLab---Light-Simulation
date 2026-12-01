@@ -1,6 +1,15 @@
 import React, { useEffect, useRef } from "react";
 
-const COLORS = ["#058aff", "#31B1BC", "#2FBC61", "#FFD166", "#FF4D6D", "#A855F7", "#FFFFFF"];
+const COLORS = [
+  "#058aff",
+  "#31B1BC",
+  "#2FBC61",
+  "#FFD166",
+  "#FF4D6D",
+  "#A855F7",
+  "#FF8A00",
+  "#FFFFFF",
+];
 
 export default function PartyPopperOverlay({ burstId }) {
   const canvasRef = useRef(null);
@@ -17,31 +26,32 @@ export default function PartyPopperOverlay({ burstId }) {
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
 
-    // Launch from bottom left, center, and right cannons so burst reaches the top of screen
-    const gUp = 1750;
-    const origins = [w * 0.22, w * 0.5, w * 0.78];
-    const particles = Array.from({ length: 120 }, (_, i) => {
-      const originX = origins[i % origins.length] + (Math.random() - 0.5) * (w * 0.14);
-      const targetPeakFrac = 0.04 + Math.random() * 0.18; // Reaches top 4%–22% of screen
+    const gUp = 1850;
+    const origins = [w * 0.14, w * 0.32, w * 0.5, w * 0.68, w * 0.86];
+
+    const particles = Array.from({ length: 260 }, (_, i) => {
+      const originX = origins[i % origins.length] + (Math.random() - 0.5) * (w * 0.12);
+      const targetPeakFrac = 0.02 + Math.random() * 0.18; // Reaches top 2%–20% of viewport
       const riseHeight = h * (1 - targetPeakFrac);
       const vy = -Math.sqrt(2 * gUp * riseHeight);
-      const vx = (Math.random() - 0.5) * 460 + (w * 0.5 - originX) * 0.22;
+      const vx = (Math.random() - 0.5) * 580 + (w * 0.5 - originX) * 0.24;
 
       return {
+        delay: i >= 150 ? 0.16 + Math.random() * 0.08 : 0, // Two-wave popper punch
         x: originX,
-        y: h + 10 + Math.random() * 20,
+        y: h + 12 + Math.random() * 24,
         vx,
         vy,
-        w: 6 + Math.random() * 6,
-        h: 10 + Math.random() * 8,
+        w: 7 + Math.random() * 7,
+        h: 11 + Math.random() * 9,
         color: COLORS[i % COLORS.length],
         rot: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 9,
+        vRot: (Math.random() - 0.5) * 11,
         tilt: Math.random() * Math.PI * 2,
-        vTilt: 3.5 + Math.random() * 4.5,
-        swayFreq: 1.8 + Math.random() * 2.2,
-        swayAmp: 22 + Math.random() * 34,
-        terminalVy: 70 + Math.random() * 65, // Falls slowly after reaching top
+        vTilt: 3.8 + Math.random() * 5,
+        swayFreq: 1.7 + Math.random() * 2.4,
+        swayAmp: 24 + Math.random() * 38,
+        terminalVy: 68 + Math.random() * 64, // Falls slowly after reaching top
         shape: i % 3,
       };
     });
@@ -60,14 +70,17 @@ export default function PartyPopperOverlay({ burstId }) {
 
       let alive = 0;
       for (const p of particles) {
+        if (elapsed < p.delay) {
+          alive++;
+          continue;
+        }
+
         if (p.vy < 0) {
-          // Rising phase: snappy burst to top
           p.vy += gUp * dt;
           p.vx *= Math.pow(0.45, dt);
         } else {
-          // Falling phase: gentle air-drag slow drift downward
-          p.vy = Math.min(p.terminalVy, p.vy + 165 * dt);
-          p.vx *= Math.pow(0.18, dt);
+          p.vy = Math.min(p.terminalVy, p.vy + 155 * dt);
+          p.vx *= Math.pow(0.16, dt);
         }
 
         const sway = p.vy >= 0 ? Math.sin(elapsed * p.swayFreq + p.rot) * p.swayAmp : 0;
@@ -76,14 +89,14 @@ export default function PartyPopperOverlay({ burstId }) {
         p.rot += p.vRot * dt;
         p.tilt += p.vTilt * dt;
 
-        if (p.y < h + 40) {
+        if (p.y < h + 45) {
           alive++;
-          const fade = p.y > h * 0.85 && p.vy > 0 ? Math.max(0, 1 - (p.y - h * 0.85) / (h * 0.2)) : 1;
+          const fade = p.y > h * 0.86 && p.vy > 0 ? Math.max(0, 1 - (p.y - h * 0.86) / (h * 0.18)) : 1;
           ctx.save();
           ctx.translate(p.x, p.y);
           ctx.rotate(p.rot);
           ctx.scale(1, Math.cos(p.tilt));
-          ctx.globalAlpha = fade * 0.95;
+          ctx.globalAlpha = fade * 0.96;
           ctx.fillStyle = p.color;
 
           if (p.shape === 0) {
