@@ -8,6 +8,11 @@ const PALETTE_COLORS = [
   "#1981B1",
   "#355192",
   "#FFFFFF",
+  "#FF3B30", // Red
+  "#FFD166", // Yellow
+  "#FF8A00", // Orange
+  "#FF4D8D", // Pink
+  "#A855F7", // Purple
 ];
 
 function createConfettiPiece(x, y, vx, vy, delay = 0) {
@@ -68,7 +73,6 @@ export default function PartyPopperOverlay({ burstId, onComplete }) {
     let lastMoveSpawn = 0;
 
     const handlePointerMove = (e) => {
-      // Only spill cursor confetti while the party popper particles are falling
       if (elapsed < 0.25 || elapsed > 5.8 || particles.length >= 440) return;
       const now = performance.now();
       if (now - lastMoveSpawn < 18) return;
