@@ -4,7 +4,7 @@ import {
   Camera,
   Flame,
   Focus,
-  GraduationCap,
+  HelpCircle,
   Home,
   Rainbow,
   RotateCcw,
@@ -20,7 +20,8 @@ import InstrumentDock from "./components/InstrumentDock.jsx";
 import ControlPanel from "./components/ControlPanel.jsx";
 import PhysicsLabControls from "./components/PhysicsLabControls.jsx";
 import TelemetryHUD from "./components/TelemetryHUD.jsx";
-import QuizModal from "./components/QuizModal.jsx";
+import QuizPanel from "./components/QuizPanel.jsx";
+import PartyPopperOverlay from "./components/PartyPopperOverlay.jsx";
 import { PRESETS } from "./physics/presets.js";
 
 const INITIAL_OPTICS_STATE = {
@@ -74,12 +75,13 @@ export default function App() {
   const canvasRef = useRef(null);
   const telemetrySubscribersRef = useRef(new Set());
 
-  const [page, setPage] = useState("home"); // "home" | "optics" | "blackbody" | "photoelectric" | "double_slit"
+  const [page, setPage] = useState("home");
   const [simState, setSimState] = useState(INITIAL_OPTICS_STATE);
   const [labParams, setLabParams] = useState(INITIAL_LAB_PARAMS);
   const [activePresetId, setActivePresetId] = useState("convex_focus");
   const [panelOpen, setPanelOpen] = useState(true);
   const [quizOpen, setQuizOpen] = useState(false);
+  const [partyBurstId, setPartyBurstId] = useState(0);
 
   const subscribeTelemetry = useCallback((fn) => {
     telemetrySubscribersRef.current.add(fn);
@@ -136,6 +138,35 @@ export default function App() {
     a.click();
   }, [page, simState.instrument]);
 
+  const handleToggleQuiz = useCallback(() => {
+    setQuizOpen((prev) => {
+      const next = !prev;
+      if (next && window.innerWidth < 768) {
+        setPanelOpen(false);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleTogglePanel = useCallback(() => {
+    setPanelOpen((prev) => {
+      const next = !prev;
+      if (next && window.innerWidth < 768) {
+        setQuizOpen(false);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleFinishQuiz = useCallback(() => {
+    setPartyBurstId((id) => id + 1);
+  }, []);
+
+  const handleNavigate = useCallback((target) => {
+    setQuizOpen(false);
+    setPage(target);
+  }, []);
+
   const experimentTabItems = useMemo(() => {
     const items = PRESETS.map((p) => ({
       value: p.id,
@@ -152,39 +183,8 @@ export default function App() {
     return items;
   }, [activePresetId]);
 
-  const quizFloatingButton = (
-    <div
-      style={{ "--lg-glass-bend": 0.85, "--lg-glass-dispersion": 0.3 }}
-      className="pointer-events-auto fixed bottom-[86px] right-3 xl:bottom-5 xl:right-4 z-30"
-    >
-      <Button
-        variant="glass"
-        icon={<GraduationCap className="w-4 h-4" />}
-        aria-label="Open Physics Quiz"
-        onClick={() => setQuizOpen(true)}
-      >
-        <span className="font-semibold text-xs sm:text-sm px-0.5">Quiz</span>
-      </Button>
-    </div>
-  );
-
   if (page === "home") {
-    return (
-      <>
-        <HomePage onNavigate={(target) => setPage(target)} />
-        {quizFloatingButton}
-        {quizOpen && (
-          <QuizModal
-            activePage={page}
-            onClose={() => setQuizOpen(false)}
-            onGoHome={() => {
-              setQuizOpen(false);
-              setPage("home");
-            }}
-          />
-        )}
-      </>
-    );
+    return <HomePage onNavigate={handleNavigate} />;
   }
 
   return (
@@ -220,7 +220,7 @@ export default function App() {
                 variant="glass"
                 icon={<Home className="w-4 h-4" />}
                 aria-label="Home"
-                onClick={() => setPage("home")}
+                onClick={() => handleNavigate("home")}
               />
             </div>
 
@@ -234,7 +234,16 @@ export default function App() {
             </Glass>
           </div>
 
+          {/* Top-Right Action Row: Quiz lives cleanly beside Snapshot/Reset/Controls (never intersects ControlPanel) */}
           <div className="pointer-events-auto flex items-center gap-1.5 scale-[0.84] origin-top-right">
+            <Button
+              variant={quizOpen ? "tinted" : "glass"}
+              icon={<HelpCircle className="w-3.5 h-3.5" />}
+              aria-label="Toggle Quiz"
+              onClick={handleToggleQuiz}
+            >
+              <span className="text-xs font-bold">{quizOpen ? "Close Quiz" : "Quiz"}</span>
+            </Button>
             <Button
               variant="glass"
               icon={<Camera className="w-3.5 h-3.5" />}
@@ -255,7 +264,7 @@ export default function App() {
               variant="tinted"
               icon={<SlidersHorizontal className="w-3.5 h-3.5" />}
               aria-label="Toggle Controls"
-              onClick={() => setPanelOpen((o) => !o)}
+              onClick={handleTogglePanel}
             >
               <span className="text-xs font-bold">{panelOpen ? "Hide Controls" : "Controls"}</span>
             </Button>
@@ -279,6 +288,14 @@ export default function App() {
           </div>
         )}
       </header>
+
+      {/* Smooth Liquid Glass Quiz Card (left-anchored so it never collides with ControlPanel) */}
+      <QuizPanel
+        topic={page}
+        isOpen={quizOpen}
+        onMinimize={() => setQuizOpen(false)}
+        onFinishQuiz={handleFinishQuiz}
+      />
 
       {/* Right Floating Control Panel */}
       {panelOpen && (
@@ -321,20 +338,8 @@ export default function App() {
         </footer>
       )}
 
-      {/* Bottom-Right Liquid Glass Quiz Button */}
-      {quizFloatingButton}
-
-      {/* Full-Screen Animated Quiz Modal */}
-      {quizOpen && (
-        <QuizModal
-          activePage={page}
-          onClose={() => setQuizOpen(false)}
-          onGoHome={() => {
-            setQuizOpen(false);
-            setPage("home");
-          }}
-        />
-      )}
+      {/* Party Popper Confetti Celebration Overlay */}
+      <PartyPopperOverlay burstId={partyBurstId} />
     </div>
   );
 }
