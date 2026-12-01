@@ -1,15 +1,35 @@
 import React, { useEffect, useRef } from "react";
 
-const COLORS = [
+const PALETTE_COLORS = [
   "#058aff",
+  "#3b82f6",
   "#31B1BC",
   "#2FBC61",
-  "#FFD166",
-  "#FF4D6D",
-  "#A855F7",
-  "#FF8A00",
+  "#1981B1",
+  "#355192",
   "#FFFFFF",
 ];
+
+function createConfettiPiece(x, y, vx, vy, delay = 0) {
+  return {
+    delay,
+    x,
+    y,
+    vx,
+    vy,
+    w: 7 + Math.random() * 6,
+    h: 11 + Math.random() * 8,
+    color: PALETTE_COLORS[Math.floor(Math.random() * PALETTE_COLORS.length)],
+    rot: Math.random() * Math.PI * 2,
+    vRot: (Math.random() - 0.5) * 12,
+    tilt: Math.random() * Math.PI * 2,
+    vTilt: 4.5 + Math.random() * 6,
+    swayFreq: 1.8 + Math.random() * 2.5,
+    swayAmp: 22 + Math.random() * 36,
+    terminalVy: 155 + Math.random() * 115,
+    shape: Math.floor(Math.random() * 3),
+  };
+}
 
 export default function PartyPopperOverlay({ burstId, onComplete }) {
   const canvasRef = useRef(null);
@@ -29,36 +49,62 @@ export default function PartyPopperOverlay({ burstId, onComplete }) {
     const gUp = 1850;
     const origins = [w * 0.14, w * 0.32, w * 0.5, w * 0.68, w * 0.86];
 
-    const particles = Array.from({ length: 260 }, (_, i) => {
+    let particles = Array.from({ length: 260 }, (_, i) => {
       const originX = origins[i % origins.length] + (Math.random() - 0.5) * (w * 0.12);
       const targetPeakFrac = 0.02 + Math.random() * 0.18;
       const riseHeight = h * (1 - targetPeakFrac);
       const vy = -Math.sqrt(2 * gUp * riseHeight);
       const vx = (Math.random() - 0.5) * 580 + (w * 0.5 - originX) * 0.24;
+      const delay = i >= 150 ? 0.16 + Math.random() * 0.08 : 0;
 
-      return {
-        delay: i >= 150 ? 0.16 + Math.random() * 0.08 : 0,
-        x: originX,
-        y: h + 12 + Math.random() * 24,
-        vx,
-        vy,
-        w: 7 + Math.random() * 7,
-        h: 11 + Math.random() * 9,
-        color: COLORS[i % COLORS.length],
-        rot: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 11,
-        tilt: Math.random() * Math.PI * 2,
-        vTilt: 3.8 + Math.random() * 5,
-        swayFreq: 1.7 + Math.random() * 2.4,
-        swayAmp: 24 + Math.random() * 38,
-        terminalVy: 68 + Math.random() * 64,
-        shape: i % 3,
-      };
+      const p = createConfettiPiece(originX, h + 12 + Math.random() * 24, vx, vy, delay);
+      p.color = PALETTE_COLORS[i % PALETTE_COLORS.length];
+      p.shape = i % 3;
+      return p;
     });
+
+    let elapsed = 0;
+    let lastCursorPos = null;
+    let lastMoveSpawn = 0;
+
+    const handlePointerMove = (e) => {
+      // Only spill cursor confetti while the party popper particles are falling
+      if (elapsed < 0.25 || elapsed > 5.8 || particles.length >= 440) return;
+      const now = performance.now();
+      if (now - lastMoveSpawn < 18) return;
+      lastMoveSpawn = now;
+
+      const cx = e.clientX;
+      const cy = e.clientY;
+      const dx = lastCursorPos ? cx - lastCursorPos.x : 0;
+      const dy = lastCursorPos ? cy - lastCursorPos.y : 0;
+      lastCursorPos = { x: cx, y: cy };
+
+      for (let i = 0; i < 3; i++) {
+        const vx = dx * 5 + (Math.random() - 0.5) * 190;
+        const vy = dy * 3 - 60 - Math.random() * 140;
+        particles.push(createConfettiPiece(cx, cy, vx, vy, 0));
+      }
+    };
+
+    const handlePointerDown = (e) => {
+      if (elapsed < 0.25 || elapsed > 5.8 || particles.length >= 440) return;
+      const cx = e.clientX;
+      const cy = e.clientY;
+      for (let i = 0; i < 22; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 140 + Math.random() * 320;
+        particles.push(
+          createConfettiPiece(cx, cy, Math.cos(ang) * spd, Math.sin(ang) * spd - 140, 0)
+        );
+      }
+    };
+
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    window.addEventListener("pointerdown", handlePointerDown, { passive: true });
 
     let rafId;
     let lastTs = performance.now();
-    let elapsed = 0;
 
     const frame = (ts) => {
       const dt = Math.min(0.04, (ts - lastTs) / 1000);
@@ -68,10 +114,11 @@ export default function PartyPopperOverlay({ burstId, onComplete }) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      let alive = 0;
+      const nextParticles = [];
+
       for (const p of particles) {
         if (elapsed < p.delay) {
-          alive++;
+          nextParticles.push(p);
           continue;
         }
 
@@ -79,7 +126,7 @@ export default function PartyPopperOverlay({ burstId, onComplete }) {
           p.vy += gUp * dt;
           p.vx *= Math.pow(0.45, dt);
         } else {
-          p.vy = Math.min(p.terminalVy, p.vy + 155 * dt);
+          p.vy = Math.min(p.terminalVy, p.vy + 400 * dt);
           p.vx *= Math.pow(0.16, dt);
         }
 
@@ -90,7 +137,7 @@ export default function PartyPopperOverlay({ burstId, onComplete }) {
         p.tilt += p.vTilt * dt;
 
         if (p.y < h + 45) {
-          alive++;
+          nextParticles.push(p);
           const fade = p.y > h * 0.86 && p.vy > 0 ? Math.max(0, 1 - (p.y - h * 0.86) / (h * 0.18)) : 1;
           ctx.save();
           ctx.translate(p.x, p.y);
@@ -117,7 +164,9 @@ export default function PartyPopperOverlay({ burstId, onComplete }) {
         }
       }
 
-      if (alive > 0) {
+      particles = nextParticles;
+
+      if (particles.length > 0) {
         rafId = requestAnimationFrame(frame);
       } else {
         ctx.clearRect(0, 0, w, h);
@@ -126,7 +175,11 @@ export default function PartyPopperOverlay({ burstId, onComplete }) {
     };
 
     rafId = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerdown", handlePointerDown);
+    };
   }, [burstId, onComplete]);
 
   if (!burstId) return null;
