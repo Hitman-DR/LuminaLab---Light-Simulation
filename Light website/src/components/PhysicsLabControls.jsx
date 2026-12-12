@@ -11,7 +11,7 @@ const PhysicsLabControls = memo(function PhysicsLabControls({ activePage, params
   return (
     <div
       style={{ "--lg-glass-bend": 0.45, "--lg-glass-dispersion": 0, transform: "translateZ(0)" }}
-      className="pointer-events-auto w-full p-4 bg-[#070f1e]/68 backdrop-blur-md border border-white/10 text-white space-y-4 overflow-y-auto no-scrollbar"
+      className="pointer-events-auto w-full sm:w-[380px] rounded-3xl p-4 bg-[#070f1e]/68 backdrop-blur-md border border-white/10 shadow-[0_18px_50px_rgba(0,0,0,0.7)] text-white space-y-3.5 max-h-[calc(100dvh-265px)] xl:max-h-[calc(100dvh-210px)] overflow-y-auto no-scrollbar"
     >
       {activePage === "blackbody" && (
         <>

@@ -15,83 +15,14 @@ html,
 body,
 #root {
   width: 100%;
-  min-height: 100vh;
-  min-height: 100dvh;
+  height: 100dvh;
   margin: 0;
   padding: 0;
   background-color: #000000;
   font-family: var(--font-sans);
+  overflow: hidden;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
-  font-size: 16px; /* Base 16px for mobile readability */
-}
-
-/* Mobile-first improvements */
-@media (max-width: 639px) {
-  /* Ensure minimum tap target sizes */
-  button,
-  [role="button"],
-  [role="tab"],
-  input[type="checkbox"],
-  input[type="radio"],
-  select,
-  .glisse-button {
-    min-height: 44px;
-    min-width: 44px;
-  }
-
-  /* Improve slider touch targets */
-  input[type="range"] {
-    min-height: 44px;
-  }
-
-  /* Better text readability */
-  .text-xs {
-    font-size: 0.8125rem; /* 13px instead of 12px */
-  }
-
-  /* Prevent horizontal scroll */
-  body {
-    overflow-x: hidden;
-  }
-
-  /* Improve focus visibility for accessibility */
-  *:focus-visible {
-    outline: 2px solid #058aff;
-    outline-offset: 2px;
-  }
-
-  /* Smooth scrolling for bottom sheet */
-  .overflow-y-auto {
-    -webkit-overflow-scrolling: touch;
-  }
-}
-
-/* Desktop: keep compact text */
-@media (min-width: 640px) {
-  .text-xs {
-    font-size: 0.75rem; /* 12px */
-  }
-}
-
-/* High contrast mode support */
-@media (prefers-contrast: high) {
-  :root {
-    --lg-glass-bend: 0;
-    --lg-glass-dispersion: 0;
-  }
-}
-
-/* Reduced motion support */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
 }
 
 .font-cinzel {

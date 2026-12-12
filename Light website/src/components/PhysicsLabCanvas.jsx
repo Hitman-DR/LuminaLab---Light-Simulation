@@ -568,5 +568,5 @@ export default function PhysicsLabCanvas({ canvasRef, activePage, params, paused
     return () => cancelAnimationFrame(rafId);
   }, [canvasRef, activePage, params, paused, onEmitTelemetry]);
 
-  return <canvas ref={canvasRef} style={{ touchAction: "manipulation" }} className="block w-full h-full" />;
+  return <canvas ref={canvasRef} style={{ touchAction: "none" }} className="block w-full h-full" />;
 }

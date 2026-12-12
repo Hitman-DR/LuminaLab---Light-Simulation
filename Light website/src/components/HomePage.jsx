@@ -428,7 +428,6 @@ function InteractiveRainbowCanvas({ pointerRef, hoveredConceptRef, burstQueueRef
 
 function ConceptHoverButton({ concept, isHovered, onHover, onClick }) {
   const [sheen, setSheen] = useState({ x: 50, y: 50 });
-  const [touchActive, setTouchActive] = useState(false);
 
   const handleMouseMove = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -438,34 +437,12 @@ function ConceptHoverButton({ concept, isHovered, onHover, onClick }) {
     });
   };
 
-  const handleTouchStart = (e) => {
-    setTouchActive(true);
-    onHover(concept.id);
-    const rect = e.currentTarget.getBoundingClientRect();
-    const touch = e.touches[0];
-    setSheen({
-      x: ((touch.clientX - rect.left) / rect.width) * 100,
-      y: ((touch.clientY - rect.top) / rect.height) * 100,
-    });
-  };
-
-  const handleTouchEnd = (e) => {
-    setTouchActive(false);
-    onHover(null);
-  };
-
-  const isActive = isHovered || touchActive;
-
   return (
     <div
       onMouseEnter={() => onHover(concept.id)}
       onMouseLeave={() => onHover(null)}
       onMouseMove={handleMouseMove}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-      onTouchCancel={handleTouchEnd}
-      className="relative rounded-full transition-transform duration-300 ease-out hover:-translate-y-1 hover:scale-[1.03] active:scale-[0.98]"
-      style={{ transform: isActive ? 'scale(1.03)' : undefined }}
+      className="relative rounded-full transition-transform duration-300 ease-out hover:-translate-y-1 hover:scale-[1.03]"
     >
       <div
         className="pointer-events-none absolute -inset-[1px] rounded-full transition-opacity duration-300"
@@ -524,44 +501,11 @@ export default function HomePage({ onNavigate }) {
     pointerRef.current.active = false;
   };
 
-  const handleTouchMove = (e) => {
-    if (e.touches.length === 1) {
-      const touch = e.touches[0];
-      const now = performance.now();
-      const p = pointerRef.current;
-      const dt = Math.max(0.008, (now - p.lastT) / 1000);
-      const dist = p.active ? Math.hypot(touch.clientX - p.lastX, touch.clientY - p.lastY) : 0;
-      p.x = touch.clientX;
-      p.y = touch.clientY;
-      p.speed = Math.min(1800, dist / dt);
-      p.lastX = touch.clientX;
-      p.lastY = touch.clientY;
-      p.lastT = now;
-      p.active = true;
-    }
-  };
-
-  const handleTouchStart = (e) => {
-    if (e.touches.length === 1 && !e.target.closest("button")) {
-      const touch = e.touches[0];
-      burstQueueRef.current.push({ x: touch.clientX, y: touch.clientY });
-      pointerRef.current.active = true;
-    }
-  };
-
-  const handleTouchEnd = () => {
-    pointerRef.current.active = false;
-  };
-
   return (
     <div
       onPointerMove={handlePointerMove}
       onPointerDown={handlePointerDown}
       onPointerLeave={handlePointerLeave}
-      onTouchMove={handleTouchMove}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-      onTouchCancel={handleTouchEnd}
       className="relative w-full h-[100dvh] bg-black overflow-hidden flex flex-col justify-center"
     >
       {/* Static Background Image marked for Glisse Liquid Glass */}

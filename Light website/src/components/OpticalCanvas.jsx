@@ -554,41 +554,6 @@ export default function OpticalCanvas({ canvasRef, simState, onUpdateState, onEm
     dragRef.current = null;
   };
 
-  const handleTouchStart = (e) => {
-    if (e.touches.length === 1) {
-      const touch = e.touches[0];
-      const pt = getPointerWorld(touch);
-      const { x: cx, y: cy } = viewCenterRef.current;
-      const srcX = cx + simState.sourceOffset.x;
-      const srcY = cy + simState.sourceOffset.y;
-
-      if (Math.hypot(pt.x - srcX, pt.y - srcY) < 52) {
-        dragRef.current = {
-          startX: pt.x,
-          startY: pt.y,
-          origOffset: { ...simState.sourceOffset },
-        };
-        e.preventDefault();
-      }
-    }
-  };
-
-  const handleTouchMove = (e) => {
-    if (!dragRef.current || e.touches.length !== 1) return;
-    const pt = getPointerWorld(e.touches[0]);
-    onUpdateState({
-      sourceOffset: {
-        x: dragRef.current.origOffset.x + (pt.x - dragRef.current.startX),
-        y: dragRef.current.origOffset.y + (pt.y - dragRef.current.startY),
-      },
-    });
-    e.preventDefault();
-  };
-
-  const handleTouchEnd = () => {
-    dragRef.current = null;
-  };
-
   return (
     <canvas
       ref={canvasRef}
@@ -596,11 +561,7 @@ export default function OpticalCanvas({ canvasRef, simState, onUpdateState, onEm
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
-      onTouchCancel={handleTouchEnd}
-      style={{ touchAction: "manipulation" }}
+      style={{ touchAction: "none" }}
       className="block w-full h-full cursor-crosshair"
     />
   );
