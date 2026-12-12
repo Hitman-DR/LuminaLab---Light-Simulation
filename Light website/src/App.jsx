@@ -1,5 +1,5 @@
-import React, { useCallback, useMemo, useRef, useState } from "react";
-import { Button, Glass, TabBar } from "glisse";
+import React, { useCallback, useMemo, useRef, useState, useEffect } from "react";
+import { Button, Glass } from "glisse";
 import {
   Camera,
   Flame,
@@ -12,14 +12,12 @@ import {
   SlidersHorizontal,
   Sparkles,
   Triangle,
+  ChevronDown,
 } from "lucide-react";
 import HomePage from "./components/HomePage.jsx";
 import OpticalCanvas from "./components/OpticalCanvas.jsx";
 import PhysicsLabCanvas from "./components/PhysicsLabCanvas.jsx";
-import InstrumentDock from "./components/InstrumentDock.jsx";
-import ControlPanel from "./components/ControlPanel.jsx";
-import PhysicsLabControls from "./components/PhysicsLabControls.jsx";
-import TelemetryHUD from "./components/TelemetryHUD.jsx";
+import BottomSheet from "./components/BottomSheet.jsx";
 import QuizPanel from "./components/QuizPanel.jsx";
 import PartyPopperOverlay from "./components/PartyPopperOverlay.jsx";
 import { PRESETS } from "./physics/presets.js";
@@ -74,6 +72,7 @@ const PAGE_TITLES = {
 export default function App() {
   const canvasRef = useRef(null);
   const telemetrySubscribersRef = useRef(new Set());
+  const [isMobile, setIsMobile] = useState(false);
 
   const [page, setPage] = useState("home");
   const [simState, setSimState] = useState(INITIAL_OPTICS_STATE);
@@ -82,6 +81,14 @@ export default function App() {
   const [panelOpen, setPanelOpen] = useState(true);
   const [quizOpen, setQuizOpen] = useState(false);
   const [partyBurstId, setPartyBurstId] = useState(0);
+
+  // Track mobile breakpoint
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 640);
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
 
   const subscribeTelemetry = useCallback((fn) => {
     telemetrySubscribersRef.current.add(fn);
@@ -186,8 +193,9 @@ export default function App() {
   }
 
   return (
-    <div className="relative w-full h-[100dvh] bg-black overflow-hidden">
-      <div className="absolute inset-0">
+    <div className="relative w-full min-h-[100vh] min-h-[100dvh] bg-black flex flex-col overflow-hidden">
+      {/* Canvas Area - fills available space */}
+      <div className="flex-1 relative min-h-0">
         {page === "optics" ? (
           <OpticalCanvas
             canvasRef={canvasRef}
@@ -206,134 +214,137 @@ export default function App() {
         )}
       </div>
 
-      {/* Floating Top Bar */}
-      <header className="pointer-events-none fixed top-0 inset-x-0 z-20 p-3 sm:p-4 flex flex-col gap-2">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2">
+      {/* Top Bar - Sticky */}
+      <header className="sticky top-0 z-30 pointer-events-none px-3 sm:px-4 py-2 sm:py-3 bg-gradient-to-b from-black/80 via-black/60 to-transparent">
+        <div className="pointer-events-auto flex items-start justify-between gap-2">
+          {/* Left: Home + Title */}
+          <div className="flex items-center gap-2 min-w-0">
             <div
               style={{ "--lg-glass-bend": 0.78, "--lg-glass-dispersion": 0.15 }}
-              className="pointer-events-auto"
+              className="pointer-events-auto flex-shrink-0"
             >
               <Button
                 variant="glass"
                 icon={<Home className="w-4 h-4" />}
                 aria-label="Home"
                 onClick={() => handleNavigate("home")}
+                className="min-w-[44px] min-h-[44px]"
               />
             </div>
 
             <Glass
               style={{ "--lg-glass-bend": 0.72, "--lg-glass-dispersion": 0 }}
-              className="pointer-events-auto rounded-2xl px-4 py-2 bg-[#355192]/22 flex items-center gap-2.5"
+              className="pointer-events-auto rounded-2xl px-3 sm:px-4 py-2 bg-[#355192]/22 flex items-center gap-2.5 min-w-0 flex-shrink"
             >
-              <span className="font-cinzel text-sm sm:text-base font-bold tracking-wide text-[#058aff]">
+              <span className="font-cinzel text-sm sm:text-base font-bold tracking-wide text-[#058aff] truncate">
                 LuminaLab - {PAGE_TITLES[page]}
               </span>
             </Glass>
           </div>
 
-          <div className="pointer-events-auto flex items-center gap-1.5 scale-[0.84] origin-top-right">
+          {/* Right: Actions */}
+          <div className="pointer-events-auto flex items-center gap-1.5 flex-shrink-0">
             <Button
               variant="glass"
-              icon={<Camera className="w-3.5 h-3.5" />}
+              icon={<Camera className="w-4 h-4" />}
               aria-label="Export PNG"
               onClick={handleExportPNG}
+              className="min-w-[44px] min-h-[44px] p-2"
             >
               <span className="hidden sm:inline text-xs font-semibold">Snapshot</span>
             </Button>
             <Button
               variant="glass"
-              icon={<RotateCcw className="w-3.5 h-3.5" />}
+              icon={<RotateCcw className="w-4 h-4" />}
               aria-label="Reset Bench"
               onClick={handleReset}
+              className="min-w-[44px] min-h-[44px] p-2"
             >
               <span className="hidden sm:inline text-xs font-semibold">Reset</span>
             </Button>
             <Button
               variant="tinted"
-              icon={<SlidersHorizontal className="w-3.5 h-3.5" />}
-              aria-label="Toggle Controls"
+              icon={<SlidersHorizontal className="w-4 h-4" />}
+              aria-label={panelOpen ? "Hide Controls" : "Show Controls"}
               onClick={handleTogglePanel}
+              className="min-w-[44px] min-h-[44px] px-3"
             >
-              <span className="text-xs font-bold">{panelOpen ? "Hide Controls" : "Controls"}</span>
+              <span className="hidden sm:inline text-xs font-bold">{panelOpen ? "Hide" : "Controls"}</span>
             </Button>
           </div>
         </div>
 
-        {page === "optics" && (
+        {/* Experiment Tabs (Optics only) - Desktop only, mobile in bottom sheet */}
+        {!isMobile && page === "optics" && (
           <div
             style={{ "--lg-glass-bend": 0.72, "--lg-glass-dispersion": 0 }}
-            className="pointer-events-auto max-w-[96vw] overflow-x-auto no-scrollbar py-0.5"
+            className="pointer-events-auto max-w-[96vw] overflow-x-auto no-scrollbar py-1 mt-2"
           >
             <div className="w-fit">
-              <TabBar
-                aria-label="Experiments"
-                items={experimentTabItems}
-                value={activePresetId}
-                onValueChange={handleExperimentTab}
-              />
+              <div role="tablist" aria-label="Experiments" className="flex gap-1">
+                {experimentTabItems.map((item) => (
+                  <button
+                    key={item.value}
+                    role="tab"
+                    aria-selected={activePresetId === item.value}
+                    onClick={() => handleExperimentTab(item.value)}
+                    className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap ${
+                      activePresetId === item.value
+                        ? "bg-white/10 text-white"
+                        : "text-white/60 hover:text-white hover:bg-white/5"
+                    }`}
+                  >
+                    {item.icon}
+                    <span>{item.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         )}
       </header>
 
-      {/* Right Floating Control Panel */}
-      {panelOpen && (
-        <aside className="pointer-events-none fixed right-3 left-3 sm:left-auto sm:right-4 top-[132px] sm:top-[128px] z-20 flex justify-end">
-          {page === "optics" ? (
-            <ControlPanel
-              instrument={simState.instrument}
-              source={simState.source}
-              parallelBeam={simState.parallelBeam}
-              material={simState.material}
-              size={simState.size}
-              beamAngle={simState.beamAngle}
-              instAngle={simState.instAngle}
-              curvature={simState.curvature}
-              showNormals={simState.showNormals}
-              showVirtualRays={simState.showVirtualRays}
-              showPartialReflections={simState.showPartialReflections}
-              scatteringEnabled={simState.scatteringEnabled}
-              onUpdate={handleUpdateOptics}
-            />
-          ) : (
-            <PhysicsLabControls
-              activePage={page}
-              params={labParams}
-              onUpdate={handleUpdateLab}
-            />
-          )}
-        </aside>
-      )}
+      {/* Bottom Sheet - Mobile: always, Desktop: when panelOpen */}
+      {isMobile || panelOpen ? (
+        <BottomSheet
+          page={page}
+          simState={simState}
+          labParams={labParams}
+          panelOpen={panelOpen}
+          setPanelOpen={setPanelOpen}
+          quizOpen={quizOpen}
+          setQuizOpen={setQuizOpen}
+          partyBurstId={partyBurstId}
+          setPartyBurstId={setPartyBurstId}
+          handleUpdateOptics={handleUpdateOptics}
+          handleUpdateLab={handleUpdateLab}
+          handleInstrumentChange={handleInstrumentChange}
+          subscribeTelemetry={subscribeTelemetry}
+          handleFinishQuiz={handleFinishQuiz}
+          activePresetId={activePresetId}
+          handleExperimentTab={handleExperimentTab}
+          PRESETS={PRESETS}
+          PRESET_ICONS={PRESET_ICONS}
+        />
+      ) : null}
 
-      {/* Bottom-Left Shifted Telemetry Bar */}
-      <div className="pointer-events-none fixed bottom-[86px] left-3 xl:bottom-5 xl:left-4 z-20 max-w-[calc(100vw-130px)]">
-        <TelemetryHUD subscribe={subscribeTelemetry} large={page !== "optics"} />
-      </div>
-
-      {/* Bottom-Center Glisse Instrument Dock (Optics mode) */}
-      {page === "optics" && (
-        <footer className="pointer-events-none fixed bottom-3 sm:bottom-5 inset-x-0 z-20 flex justify-center px-3">
-          <InstrumentDock instrument={simState.instrument} onChange={handleInstrumentChange} />
-        </footer>
-      )}
-
-      {/* Bottom-Right Glisse Liquid Glass Quiz Trigger Button */}
+      {/* Quiz Trigger Button - Fixed bottom right (above sheet on mobile) */}
       <div
         style={{ "--lg-glass-bend": 0.78, "--lg-glass-dispersion": 0.15 }}
-        className="pointer-events-auto fixed bottom-[86px] right-3 xl:bottom-5 xl:right-4 z-30"
+        className="pointer-events-auto fixed bottom-4 right-4 z-40 sm:bottom-6 sm:right-6"
       >
         <Button
           variant="glass"
-          icon={<GraduationCap className="w-4 h-4" />}
+          icon={<GraduationCap className="w-5 h-5" />}
           aria-label="Open Quiz"
           onClick={handleToggleQuiz}
+          className="min-w-[48px] min-h-[48px] px-3"
         >
-          <span className="font-bold text-xs sm:text-sm px-0.5">Quiz</span>
+          <span className="font-bold text-xs sm:text-sm px-1">Quiz</span>
         </Button>
       </div>
 
-      {/* Smooth CSS Frosted Blur Full-Screen Quiz Window */}
+      {/* Quiz Panel Overlay */}
       <QuizPanel
         topic={page}
         isOpen={quizOpen}
@@ -341,7 +352,7 @@ export default function App() {
         onFinishQuiz={handleFinishQuiz}
       />
 
-      {/* Intense Party Popper Confetti Overlay */}
+      {/* Party Popper Confetti Overlay */}
       <PartyPopperOverlay burstId={partyBurstId} onComplete={handleClearBurst} />
     </div>
   );
